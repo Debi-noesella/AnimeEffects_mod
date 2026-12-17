@@ -48,4 +48,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AnimeEffects-Windows-x64
-          path: D:/a/AnimeEffects/AnimeEffects/build/src/gui/Release/AnimeEffects-Windows-x64/
+          path: build/src/gui/Release/AnimeEffects-Windows-x64/
