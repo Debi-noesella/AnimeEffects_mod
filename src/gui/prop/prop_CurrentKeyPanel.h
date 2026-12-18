@@ -101,7 +101,7 @@ namespace prop {
         KeyAccessor& mAccessor;
         KeyKnocker* mKnocker;
         EasingItem* mEasing;
-        DecimalItem* mOpacity;
+        OpacityItem* mOpacity;
         bool mKeyExists;
     };
 

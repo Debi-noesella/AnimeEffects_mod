@@ -285,6 +285,77 @@ namespace prop {
     void DecimalItem::setItemVisible(bool aVisible) { mBox->setVisible(aVisible); }
 
     //-------------------------------------------------------------------------------------------------
+    OpacityItem::OpacityItem(QWidget* aParent):
+        mLayout(new QHBoxLayout()),
+        mBox(new DoubleSpinBox(aParent)),
+        mWhiteButton(new QPushButton(aParent)),
+        mBlackButton(new QPushButton(aParent)),
+        mStamp() {
+        mLayout->setContentsMargins(0, 0, 0, 0);
+        mLayout->setSpacing(2);
+        mLayout->addWidget(mBox);
+        mLayout->addWidget(mWhiteButton);
+        mLayout->addWidget(mBlackButton);
+
+        mBox->setDecimals(3);
+        mStamp = mBox->value();
+        mBox->connect(mBox, &QAbstractSpinBox::editingFinished, [=]() {
+            this->onEditingFinished();
+            if (!mBox->mTriggeredByArrows) {
+                mBox->clearFocus();
+            }
+        });
+
+        mWhiteButton->setToolTip(tr("Set opacity to 0"));
+        mBlackButton->setToolTip(tr("Set opacity to 1"));
+        mWhiteButton->setFixedSize(24, 24);
+        mBlackButton->setFixedSize(24, 24);
+        mWhiteButton->setStyleSheet("QPushButton { background-color: white; border: 1px solid #777777; }");
+        mBlackButton->setStyleSheet("QPushButton { background-color: black; border: 1px solid #777777; }");
+        mWhiteButton->connect(mWhiteButton, &QPushButton::clicked, [=]() { this->setPreset(0.0); });
+        mBlackButton->connect(mBlackButton, &QPushButton::clicked, [=]() { this->setPreset(1.0); });
+    }
+
+    void OpacityItem::setRange(double aMin, double aMax) { mBox->setRange(aMin, aMax); }
+
+    void OpacityItem::onEditingFinished() {
+        if (mStamp != value()) {
+            if (onValueUpdated) {
+                onValueUpdated(mStamp, value());
+            }
+            mStamp = value();
+        }
+    }
+
+    void OpacityItem::setPreset(double aValue) {
+        const double previous = value();
+        mBox->setValue(aValue);
+        if (previous != aValue) {
+            if (onValueUpdated) {
+                onValueUpdated(previous, aValue);
+            }
+            mStamp = aValue;
+        }
+    }
+
+    void OpacityItem::setValue(double aValue) {
+        mBox->setValue(aValue);
+        mStamp = aValue;
+    }
+
+    void OpacityItem::setItemEnabled(bool aEnable) {
+        mBox->setEnabled(aEnable);
+        mWhiteButton->setEnabled(aEnable);
+        mBlackButton->setEnabled(aEnable);
+    }
+
+    void OpacityItem::setItemVisible(bool aVisible) {
+        mBox->setVisible(aVisible);
+        mWhiteButton->setVisible(aVisible);
+        mBlackButton->setVisible(aVisible);
+    }
+
+    //-------------------------------------------------------------------------------------------------
     Vector2DItem::Vector2DItem(QWidget* aParent): mLayout(), mStamp(), mSignal(true) {
 #if 0
     mLayout = new QVBoxLayout();

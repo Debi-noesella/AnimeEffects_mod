@@ -268,7 +268,7 @@ namespace prop {
             };
 
             // opacity
-            mOpacity = new DecimalItem(this);
+            mOpacity = new OpacityItem(this);
             mOpacity->setRange(0.0f, 1.0f);
             mOpacity->box().setSingleStep(0.1);
             mOpacity->onValueUpdated = [=](double, double aNext) { this->mAccessor.assignOpacity(aNext); };

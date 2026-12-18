@@ -220,6 +220,37 @@ namespace prop {
     };
 
     //-------------------------------------------------------------------------------------------------
+    class OpacityItem: public ItemBase {
+    public:
+        typedef std::function<void(double, double)> UpdateType;
+
+        OpacityItem(QWidget* aParent);
+
+        DoubleSpinBox& box() { return *mBox; }
+        const DoubleSpinBox& box() const { return *mBox; }
+
+        double value() const { return mBox->value(); }
+        void setValue(double aValue);
+        void setRange(double aMin, double aMax);
+
+        virtual QLayout* itemLayout() { return mLayout; }
+        virtual void setItemEnabled(bool aEnable);
+        virtual void setItemVisible(bool aVisible);
+
+        UpdateType onValueUpdated;
+
+    private:
+        void onEditingFinished();
+        void setPreset(double aValue);
+
+        QHBoxLayout* mLayout;
+        DoubleSpinBox* mBox;
+        QPushButton* mWhiteButton;
+        QPushButton* mBlackButton;
+        double mStamp;
+    };
+
+    //-------------------------------------------------------------------------------------------------
     class Vector2DItem: public ItemBase {
     public:
         typedef std::function<void(QVector2D, QVector2D)> UpdateType;
