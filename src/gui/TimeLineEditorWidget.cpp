@@ -278,7 +278,11 @@ bool TimeLineEditorWidget::updateCursor(const core::AbstractCursor& aCursor) {
 }
 
 void TimeLineEditorWidget::updateWheel(QWheelEvent* aEvent) {
-    mEditor->updateWheel(aEvent->angleDelta().y(), mViaPoint.mouseSetting().invertTimeLineScaling);
+    updateZoom(aEvent->angleDelta().y(), mViaPoint.mouseSetting().invertTimeLineScaling);
+}
+
+void TimeLineEditorWidget::updateZoom(int aDelta, bool aInvertScaling) {
+    mEditor->updateWheel(aDelta, aInvertScaling);
     updateSize();
 }
 

@@ -58,6 +58,7 @@ public:
     void updateLineSelection(core::ObjectNode* aRepresent);
     bool updateCursor(const core::AbstractCursor& aCursor);
     void updateWheel(QWheelEvent* aEvent);
+    void updateZoom(int aDelta, bool aInvertScaling = false);
     void updateProjectAttribute();
     void updateTheme(theme::Theme&);
 

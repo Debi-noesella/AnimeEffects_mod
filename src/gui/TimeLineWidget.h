@@ -35,6 +35,7 @@ public:
     void setFrame(core::Frame aFrame);
     core::Frame currentFrame() const;
     void stepFrame(bool aForward);
+    void zoom(bool aZoomIn);
 
     util::Signaler<void()> onCursorUpdated;
     util::Signaler<void()> onFrameUpdated;
@@ -64,6 +65,7 @@ private:
     void setScrollBarValue(const QPoint& aViewportTransform);
     void updateCamera();
     void updateCursor(const core::AbstractCursor& aCursor);
+    void zoomAt(int aDelta, int aCursorX);
     void onPlayBackUpdated();
     void onThemeUpdated(theme::Theme&);
 

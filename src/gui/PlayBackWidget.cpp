@@ -6,17 +6,17 @@
 
 namespace {
 int kButtonSize = 28;
-static const int kButtonCount = 5;
 } // namespace
 
 namespace gui {
 
 PlayBackWidget::PlayBackWidget(GUIResources& aResources, QWidget* aParent):
-    QWidget(aParent), mGUIResources(aResources), mButtons() {
+    QWidget(aParent), mGUIResources(aResources), mButtons(), mZoomOutButton(), mZoomInButton() {
     if (mGUIResources.getTheme().contains("high_dpi")) {
         kButtonSize = 36;
     }
-    this->setGeometry(0, 0, kButtonSize, kButtonSize * kButtonCount);
+    const int zoomButtonsY = 2 + kButtonSize * 6 + 20;
+    this->setGeometry(0, 0, kButtonSize, zoomButtonsY + kButtonSize * 2);
 
     mButtons.push_back(createButton("rewind", false, 0, tr("Return to initial frame")));
     mButtons.push_back(createButton("stepback", false, 1, tr("One frame back")));
@@ -24,6 +24,8 @@ PlayBackWidget::PlayBackWidget(GUIResources& aResources, QWidget* aParent):
     mButtons.push_back(createButton("step", false, 3, tr("One frame forward")));
     mButtons.push_back(createButton("fast", false, 4, tr("Advance to final frame")));
     mButtons.push_back(createButton("loop", true, 5, tr("Loop")));
+    mZoomOutButton = createZoomButton("-", zoomButtonsY, tr("Zoom out timeline"));
+    mZoomInButton = createZoomButton("+", zoomButtonsY + kButtonSize, tr("Zoom in timeline"));
 
     mGUIResources.onThemeChanged.connect(this, &PlayBackWidget::onThemeUpdated);
 }
@@ -48,6 +50,8 @@ void PlayBackWidget::setPushDelegate(const PushDelegate& aDelegate) {
     this->connect(mButtons.at(1), &QPushButton::pressed, [=]() { owner->mPushDelegate(PushType_StepBack); });
     this->connect(mButtons.at(3), &QPushButton::pressed, [=]() { owner->mPushDelegate(PushType_Step); });
     this->connect(mButtons.at(4), &QPushButton::pressed, [=]() { owner->mPushDelegate(PushType_Fast); });
+    this->connect(mZoomOutButton, &QPushButton::pressed, [=]() { owner->mPushDelegate(PushType_ZoomOut); });
+    this->connect(mZoomInButton, &QPushButton::pressed, [=]() { owner->mPushDelegate(PushType_ZoomIn); });
 }
 
 bool PlayBackWidget::isLoopChecked() {
@@ -102,6 +106,17 @@ PlayBackWidget::createButton(const QString& aName, bool aIsCheckable, int aColum
     button->setToolTip(aToolTip);
     button->setFocusPolicy(Qt::NoFocus);
     button->setGeometry(0, 2 + kButtonSize * aColumn, kButtonSize, kButtonSize);
+    return button;
+}
+
+QPushButton* PlayBackWidget::createZoomButton(const QString& aText, int aY, const QString& aToolTip) {
+    QPushButton* button = new QPushButton(aText, this);
+    XC_PTR_ASSERT(button);
+    button->setObjectName(aText == "-" ? "zoomOut" : "zoomIn");
+    button->setToolTip(aToolTip);
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setFixedSize(kButtonSize, kButtonSize);
+    button->setGeometry(0, aY, kButtonSize, kButtonSize);
     return button;
 }
 

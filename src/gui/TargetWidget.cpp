@@ -66,7 +66,11 @@ void TargetWidget::onPlayBackButtonPushed(PlayBackWidget::PushType aType) {
     if (!mProject)
         return;
 
-    if (aType == PlayBackWidget::PushType_Play) {
+    if (aType == PlayBackWidget::PushType_ZoomOut) {
+        mTimeLine->zoom(false);
+    } else if (aType == PlayBackWidget::PushType_ZoomIn) {
+        mTimeLine->zoom(true);
+    } else if (aType == PlayBackWidget::PushType_Play) {
         mTimeLine->setPlayBackActivity(true);
     } else if (aType == PlayBackWidget::PushType_Pause) {
         mTimeLine->setPlayBackActivity(false);

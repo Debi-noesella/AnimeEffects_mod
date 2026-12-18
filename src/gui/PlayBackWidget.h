@@ -20,7 +20,9 @@ public:
         PushType_Rewind,
         PushType_Loop,
         PushType_NoLoop,
-        PushType_Fast
+        PushType_Fast,
+        PushType_ZoomOut,
+        PushType_ZoomIn
     };
     typedef std::function<void(PushType)> PushDelegate;
 
@@ -35,8 +37,11 @@ public:
 
 private:
     QPushButton* createButton(const QString& aName, bool aIsCheckable, int aColumn, const QString& aToolTip);
+    QPushButton* createZoomButton(const QString& aText, int aY, const QString& aToolTip);
     GUIResources& mGUIResources;
     std::vector<QPushButton*> mButtons;
+    QPushButton* mZoomOutButton;
+    QPushButton* mZoomInButton;
     PushDelegate mPushDelegate;
     void onThemeUpdated(theme::Theme&);
 };

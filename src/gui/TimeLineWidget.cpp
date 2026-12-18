@@ -86,6 +86,26 @@ void TimeLineWidget::stepFrame(bool aForward) {
     setFrame(frame);
 }
 
+void TimeLineWidget::zoom(bool aZoomIn) {
+    const int cursorX = viewport()->width() / 2;
+    zoomAt(aZoomIn ? -120 : 120, cursorX);
+}
+
+void TimeLineWidget::zoomAt(int aDelta, int aCursorX) {
+    const int oldWidth = mInner->width();
+    const int oldContentX = horizontalScrollBar()->value() + aCursorX;
+
+    mInner->updateZoom(aDelta);
+
+    const int newWidth = mInner->width();
+    const int newContentX = oldWidth > 0
+        ? static_cast<int>(static_cast<double>(oldContentX) * newWidth / oldWidth)
+        : oldContentX;
+    const int maxScroll = std::max(0, newWidth - viewport()->width());
+    horizontalScrollBar()->setValue(qBound(0, newContentX - aCursorX, maxScroll));
+    updateCamera();
+}
+
 int TimeLineWidget::getFps() const { return mProject ? mProject->attribute().fps() : 60; }
 
 double TimeLineWidget::getOneFrameTime() const { return 1000.0 / getFps(); }
