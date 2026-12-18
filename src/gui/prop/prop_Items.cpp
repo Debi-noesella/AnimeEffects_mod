@@ -306,8 +306,8 @@ namespace prop {
             }
         });
 
-        mWhiteButton->setToolTip(tr("Set opacity to 0"));
-        mBlackButton->setToolTip(tr("Set opacity to 1"));
+        mWhiteButton->setToolTip(QObject::tr("Set opacity to 0"));
+        mBlackButton->setToolTip(QObject::tr("Set opacity to 1"));
         mWhiteButton->setFixedSize(24, 24);
         mBlackButton->setFixedSize(24, 24);
         mWhiteButton->setStyleSheet("QPushButton { background-color: white; border: 1px solid #777777; }");
