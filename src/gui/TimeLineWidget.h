@@ -34,6 +34,7 @@ public:
     void setPlayBackLoop(bool aDoesLoop);
     void setFrame(core::Frame aFrame);
     core::Frame currentFrame() const;
+    void stepFrame(bool aForward);
 
     util::Signaler<void()> onCursorUpdated;
     util::Signaler<void()> onFrameUpdated;

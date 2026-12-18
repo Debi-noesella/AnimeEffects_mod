@@ -653,7 +653,9 @@ void MainWindow::onUndoTriggered() {
 }
 
 void MainWindow::onDisplacementTriggered(int frameDisplacement) {
-    mTarget->timeLineWidget().setFrame(mTarget->currentFrame().added(frameDisplacement));
+    if (frameDisplacement != 0) {
+        mTarget->timeLineWidget().stepFrame(frameDisplacement > 0);
+    }
 }
 
 void MainWindow::onPlayPauseTriggered() {
