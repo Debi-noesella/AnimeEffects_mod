@@ -129,6 +129,14 @@ bool CanvasMover::updateByWheel(const QVector2D& aCursorPos, int aDelta, bool aI
     return false;
 }
 
+bool CanvasMover::updateByDragZoom(const QVector2D& aCursorPos, const QVector2D& aMoved) {
+    const int delta = static_cast<int>(aMoved.y() - aMoved.x());
+    if (delta == 0) {
+        return false;
+    }
+    return updateByWheel(aCursorPos, delta, false);
+}
+
 void CanvasMover::rotate(float aRotateRad) {
     if (mCamera) {
         auto scrCenter = mCamera->screenCenter();

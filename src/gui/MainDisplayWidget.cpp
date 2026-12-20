@@ -364,13 +364,16 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
             // if (!mUsingTablet) qDebug() << "move" << aEvent->pos();
         }
 
-        if (mCanvasMover.updateByMove(
-                mAbstractCursor.screenPos(),
-                mAbstractCursor.screenVel(),
-                mAbstractCursor.isPressedLeft(),
-                mAbstractCursor.isPressedMiddle(),
-                mAbstractCursor.isPressedRight()
-            )) {
+        const bool changed = mMovingCanvasByKey && mAbstractCursor.isPressedRight()
+            ? mCanvasMover.updateByDragZoom(mAbstractCursor.screenPos(), mAbstractCursor.screenVel())
+            : mCanvasMover.updateByMove(
+                  mAbstractCursor.screenPos(),
+                  mAbstractCursor.screenVel(),
+                  mAbstractCursor.isPressedLeft(),
+                  mAbstractCursor.isPressedMiddle(),
+                  mAbstractCursor.isPressedRight()
+              );
+        if (changed) {
             updateRender();
         }
     }
