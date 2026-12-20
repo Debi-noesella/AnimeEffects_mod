@@ -29,7 +29,7 @@ public:
     util::Signaler<void()> onVisualUpdated;
 
 private:
-    virtual void resizeEvent(QResizeEvent* aEvent);
+    virtual QSize minimumSizeHint() const;
 
     void unlinkProject();
     void updateAllProperties();

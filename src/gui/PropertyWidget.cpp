@@ -1,8 +1,6 @@
 #include "gui/PropertyWidget.h"
 #include "XC.h"
 
-#include <QResizeEvent>
-
 namespace gui {
 
 PropertyWidget::PropertyWidget(ViaPoint& aViaPoint, QWidget* aParent):
@@ -16,7 +14,7 @@ PropertyWidget::PropertyWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mBoard() {
     this->setFocusPolicy(Qt::NoFocus);
 
-    this->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    this->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     this->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
     // this->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
@@ -83,9 +81,10 @@ void PropertyWidget::onFrameUpdated() { mBoard->updateFrame(); }
 
 void PropertyWidget::onPlayBackStateChanged(bool aIsActive) { mBoard->setPlayBackActivity(aIsActive); }
 
-void PropertyWidget::resizeEvent(QResizeEvent* aEvent) {
-    QScrollArea::resizeEvent(aEvent);
-    mBoard->resize(aEvent->size().width(), mBoard->height());
+QSize PropertyWidget::minimumSizeHint() const {
+    QSize hint = QScrollArea::minimumSizeHint();
+    hint.setWidth(160);
+    return hint;
 }
 
 } // namespace gui
