@@ -1,7 +1,3 @@
-QSplitter#propertysplitter {
-    width: 30ex;
-}
-
 QFrame#holder {
     background-color: #323232;
     border-radius: 0em;

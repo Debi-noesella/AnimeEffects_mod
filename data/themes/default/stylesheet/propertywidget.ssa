@@ -1,7 +1,3 @@
-QSplitter#propertysplitter {
-    width: 380px;
-}
-
 QFrame#holder {
     border-radius:2px;
 }
