@@ -10,12 +10,15 @@
 #include "gui/prop/prop_DefaultKeyPanel.h"
 #include "gui/prop/prop_CurrentKeyPanel.h"
 
+class QEvent;
+class QScrollArea;
+
 namespace gui {
 namespace prop {
 
     class Backboard: public QWidget {
     public:
-        Backboard(ViaPoint& aViaPoint, QWidget* aParent);
+        Backboard(ViaPoint& aViaPoint, QScrollArea* aParent);
         void setProject(core::Project* aProject);
         void setTarget(core::ObjectNode* aNode);
         void setPlayBackActivity(bool aIsActive);
@@ -24,15 +27,21 @@ namespace prop {
         void updateKey(bool aUpdateKey, bool aUppdateDefaultKey);
         void updateFrame();
 
+    protected:
+        bool eventFilter(QObject* aWatched, QEvent* aEvent) override;
+
     private:
         void resetLayout();
 
         ViaPoint& mViaPoint;
+        QScrollArea* mScrollArea;
         core::Project* mProject;
         QVBoxLayout* mLayout;
         QScopedPointer<ConstantPanel> mConstantPanel;
         QScopedPointer<DefaultKeyPanel> mDefaultKeyPanel;
         QScopedPointer<CurrentKeyPanel> mCurrentKeyPanel;
+        bool mIsDraggingScroll;
+        int mLastDragY;
     };
 
 } // namespace prop

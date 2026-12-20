@@ -1,17 +1,58 @@
 #include "gui/prop/prop_Backboard.h"
 
+#include <QEvent>
+#include <QGroupBox>
+#include <QMouseEvent>
+#include <QScrollArea>
+#include <QScrollBar>
+
 namespace gui {
 namespace prop {
 
-    Backboard::Backboard(ViaPoint& aViaPoint, QWidget* aParent):
+    Backboard::Backboard(ViaPoint& aViaPoint, QScrollArea* aParent):
         QWidget(aParent),
         mViaPoint(aViaPoint),
+        mScrollArea(aParent),
         mProject(),
         mLayout(),
         mConstantPanel(),
         mDefaultKeyPanel(),
-        mCurrentKeyPanel() {
+        mCurrentKeyPanel(),
+        mIsDraggingScroll(),
+        mLastDragY() {
         resetLayout();
+        this->installEventFilter(this);
+        mScrollArea->installEventFilter(this);
+        mScrollArea->viewport()->installEventFilter(this);
+    }
+
+    bool Backboard::eventFilter(QObject* aWatched, QEvent* aEvent) {
+        if (aEvent->type() == QEvent::MouseButtonPress) {
+            auto* mouseEvent = static_cast<QMouseEvent*>(aEvent);
+            if (mouseEvent->button() == Qt::RightButton) {
+                mIsDraggingScroll = true;
+                mLastDragY = mouseEvent->globalPos().y();
+            }
+        } else if (aEvent->type() == QEvent::MouseMove && mIsDraggingScroll) {
+            auto* mouseEvent = static_cast<QMouseEvent*>(aEvent);
+            if (mouseEvent->buttons() & Qt::RightButton) {
+                const int currentY = mouseEvent->globalPos().y();
+                const int deltaY = currentY - mLastDragY;
+                QScrollBar* scrollBar = mScrollArea->verticalScrollBar();
+                scrollBar->setValue(scrollBar->value() - deltaY);
+                mLastDragY = currentY;
+                return true;
+            }
+            mIsDraggingScroll = false;
+        } else if (aEvent->type() == QEvent::MouseButtonRelease && mIsDraggingScroll) {
+            auto* mouseEvent = static_cast<QMouseEvent*>(aEvent);
+            if (mouseEvent->button() == Qt::RightButton) {
+                mIsDraggingScroll = false;
+                return true;
+            }
+        }
+
+        return QWidget::eventFilter(aWatched, aEvent);
     }
 
     void Backboard::resetLayout() {
@@ -47,6 +88,10 @@ namespace prop {
             mLayout->setAlignment(mCurrentKeyPanel.data(), Qt::AlignTop);
         }
         mLayout->addStretch();
+
+        for (QGroupBox* group : findChildren<QGroupBox*>()) {
+            group->installEventFilter(this);
+        }
     }
 
     void Backboard::setTarget(core::ObjectNode* aNode) {
