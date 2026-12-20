@@ -36,8 +36,9 @@ public:
     void pushPauseButton();
 
 private:
-    QPushButton* createButton(const QString& aName, bool aIsCheckable, int aColumn, const QString& aToolTip);
-    QPushButton* createZoomButton(const QString& aText, int aY, const QString& aToolTip);
+    QPushButton*
+    createButton(const QString& aName, bool aIsCheckable, int aRow, int aColumn, const QString& aToolTip);
+    QPushButton* createZoomButton(const QString& aText, int aRow, int aColumn, const QString& aToolTip);
     GUIResources& mGUIResources;
     std::vector<QPushButton*> mButtons;
     QPushButton* mZoomOutButton;
