@@ -49,6 +49,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
     mProject(),
     mProjectActions(),
     mShowResourceWindow(),
+    mShowUndoRedoWindow(),
     mVideoFormats(),
     mGUIResources(aGUIResources) {
     // load the list of video formats from a setting file.
@@ -246,7 +247,14 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
             }
         });
 
+        auto undoRedo = new QAction(tr("Undo/Redo Windows"), this);
+        undoRedo->setCheckable(true);
+        mShowUndoRedoWindow = undoRedo;
+
+        connect(undoRedo, &QAction::triggered, mainWindow, &MainWindow::onUndoRedoWindowToggled);
+
         windowMenu->addAction(resource);
+        windowMenu->addAction(undoRedo);
     }
 
     auto optionMenu = new QMenu(tr("Option"), this);
@@ -387,6 +395,8 @@ void MainMenuBar::setProject(core::Project* aProject) {
 }
 
 void MainMenuBar::setShowResourceWindow(bool aShow) const { mShowResourceWindow->setChecked(aShow); }
+
+void MainMenuBar::setShowUndoRedoWindow(bool aShow) const { mShowUndoRedoWindow->setChecked(aShow); }
 
 void MainMenuBar::loadVideoFormats() {
     using util::TextUtil;

@@ -43,6 +43,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
     mProperty(),
     mTool(),
     mResourceDialog(),
+    mUndoRedoDialog(),
     mCurrent(),
     mLocaleParam(std::move(aLocaleParam)) {
     // setup default opengl format
@@ -201,6 +202,11 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
     {
         mResourceDialog = new ResourceDialog(mViaPoint, false, this);
         mViaPoint.setResourceDialog(mResourceDialog);
+
+        mUndoRedoDialog = new UndoRedoDialog(*this, mGUIResources, this);
+        connect(mUndoRedoDialog, &QDialog::finished, [=](int) {
+            mMainMenuBar->setShowUndoRedoWindow(false);
+        });
     }
 
     // create driver holder
@@ -655,6 +661,8 @@ void MainWindow::onUndoTriggered() {
         }
     }
 }
+
+void MainWindow::onUndoRedoWindowToggled(bool aChecked) { mUndoRedoDialog->setVisible(aChecked); }
 
 void MainWindow::onDisplacementTriggered(int frameDisplacement) {
     if (frameDisplacement != 0) {

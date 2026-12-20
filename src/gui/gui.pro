@@ -86,6 +86,7 @@ SOURCES += \
     tool/tool_ItemTable.cpp \
     tool/tool_Items.cpp \
     ResourceDialog.cpp \
+    UndoRedoDialog.cpp \
     res/res_Item.cpp \
     ExportDialog.cpp \
     prop/prop_AttrGroup.cpp \
@@ -155,6 +156,7 @@ HEADERS += \
     tool/tool_ItemTable.h \
     tool/tool_Items.h \
     ResourceDialog.h \
+    UndoRedoDialog.h \
     res/res_Item.h \
     ExportDialog.h \
     prop/prop_AttrGroup.h \

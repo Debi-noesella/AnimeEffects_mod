@@ -24,6 +24,7 @@ public:
     MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResources& aGUIResources, QWidget* aParent);
     void setProject(core::Project* aProject);
     void setShowResourceWindow(bool aShow) const;
+    void setShowUndoRedoWindow(bool aShow) const;
     QStringList recentfiles;
 
 public:
@@ -44,6 +45,7 @@ private:
     core::Project* mProject;
     QVector<QAction*> mProjectActions;
     QAction* mShowResourceWindow;
+    QAction* mShowUndoRedoWindow;
     QList<ctrl::VideoFormat> mVideoFormats;
     GUIResources& mGUIResources;
 };
