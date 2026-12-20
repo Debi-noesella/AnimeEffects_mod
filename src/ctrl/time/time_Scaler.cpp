@@ -2,15 +2,15 @@
 
 namespace {
 static const int kWheelValue = 120;
-static const int kMinScaleRaw = 1 * kWheelValue;
-static const int kMaxScaleRaw = 15 * kWheelValue;
+static const int kMinScaleRaw = 15 * kWheelValue;
+static const int kMaxScaleRaw = 30 * kWheelValue;
 } // namespace
 
 namespace ctrl {
 namespace time {
 
     //-------------------------------------------------------------------------------------------------
-    Scaler::Scaler(): mMaxFrame(), mWheel(kWheelValue), mIndex(1), mFrameList() {}
+    Scaler::Scaler(): mMaxFrame(), mWheel(kMinScaleRaw), mIndex(kMinScaleRaw / kWheelValue), mFrameList() {}
 
     void Scaler::setMaxFrame(int aMaxFrame) { mMaxFrame = aMaxFrame; }
 

@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - mod-152
+      - mod-152b
   workflow_dispatch:
 
 jobs:
