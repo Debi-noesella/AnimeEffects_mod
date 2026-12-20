@@ -1,6 +1,5 @@
 QSplitter#propertysplitter {
     width: 30ex;
-	min-width: 20em;
 }
 
 QFrame#holder {
