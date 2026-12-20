@@ -167,6 +167,10 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         textEdit->setUndoRedoEnabled(false);
         textEdit->setMaximumBlockCount(32);
         textEdit->setReadOnly(true);
+        textEdit->setMinimumWidth(0);
+        textEdit->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        textEdit->setLineWrapMode(QPlainTextEdit::NoWrap);
+        textEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
         mViaPoint.setLogView(textEdit);
 
         splitter->addWidget(textEdit);
