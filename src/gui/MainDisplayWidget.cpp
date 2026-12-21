@@ -403,14 +403,15 @@ void MainDisplayWidget::clearFramebuffer(QOpenGLFramebufferObject& aFramebuffer,
 void MainDisplayWidget::renderScene(
     const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh
 ) {
+    mClippingFrame->clearTexture();
+    mClippingFrame->resetClippingId();
+    mDestinationTexturizer->clearTexture();
+
     if (!aFramebuffer.bind()) {
         XC_FATAL_ERROR("OpenGL Error", "Failed to bind framebuffer.", "");
     }
     gl::Util::setViewportAsActualPixels(deviceSize());
     gl::Util::resetRenderState();
-    mClippingFrame->clearTexture();
-    mClippingFrame->resetClippingId();
-    mDestinationTexturizer->clearTexture();
 
     XC_PTR_ASSERT(mRenderInfo);
     mRenderInfo->time = aTime;
