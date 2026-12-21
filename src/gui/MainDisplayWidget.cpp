@@ -19,6 +19,8 @@
 
 namespace gui {
 
+constexpr int OnionSkinSettings::kMaxFramesPerSide;
+
 //-------------------------------------------------------------------------------------------------
 MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     QOpenGLWidget(aParent),
