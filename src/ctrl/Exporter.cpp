@@ -1,4 +1,5 @@
 #include <QFileInfo>
+#include <QDir>
 #include <QBuffer>
 #include <QApplication>
 #include "util/SelectArgs.h"
