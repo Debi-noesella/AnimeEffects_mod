@@ -63,6 +63,20 @@ void CanvasMover::setDragAndRotate(bool aIsActive) {
     mRotating = aIsActive;
 }
 
+int CanvasMover::scaleIndex() const { return mScaleIndex; }
+
+int CanvasMover::minScaleIndex() const { return kMinScaleIndex; }
+
+int CanvasMover::maxScaleIndex() const { return kMaxScaleIndex; }
+
+void CanvasMover::setScaleIndex(int aScaleIndex, const QVector2D& aCursorPos) {
+    if (!mCamera)
+        return;
+
+    mScaleIndex = xc_clamp(aScaleIndex, kMinScaleIndex, kMaxScaleIndex);
+    updateScale(aCursorPos);
+}
+
 bool CanvasMover::updateByMove(
     const QVector2D& aCursorPos, const QVector2D& aMoved, bool aPressedL, bool aPressedM, bool aPressedR
 ) {
@@ -105,28 +119,29 @@ bool CanvasMover::updateByMove(
 
 bool CanvasMover::updateByWheel(const QVector2D& aCursorPos, int aDelta, bool aInvertScaling) {
     if (mCamera) {
-        auto center = mCamera->center();
-        auto preScale = std::max(mCamera->scale(), kMinScale);
-        auto scale = preScale;
-        auto delta = aInvertScaling ? -aDelta : aDelta;
-
-        mScaleIndex = xc_clamp(mScaleIndex - delta, kMinScaleIndex, kMaxScaleIndex);
-
-        if (mScaleIndex > 0) {
-            scale = (float)std::pow(1.1, (double)mScaleIndex / kWheelValue);
-        } else if (mScaleIndex < 0) {
-            scale = (float)std::pow(0.9, -(double)mScaleIndex / kWheelValue);
-        } else {
-            scale = 1.0f;
-        }
-
-        mCamera->setScale(scale);
-        mCamera->setCenter((scale / preScale) * (center - aCursorPos) + aCursorPos);
-        mResetRotationOrigin = true;
-
+        const auto delta = aInvertScaling ? -aDelta : aDelta;
+        setScaleIndex(mScaleIndex - delta, aCursorPos);
         return true;
     }
     return false;
+}
+
+void CanvasMover::updateScale(const QVector2D& aCursorPos) {
+    const auto center = mCamera->center();
+    const auto preScale = std::max(mCamera->scale(), kMinScale);
+    auto scale = preScale;
+
+    if (mScaleIndex > 0) {
+        scale = static_cast<float>(std::pow(1.1, static_cast<double>(mScaleIndex) / kWheelValue));
+    } else if (mScaleIndex < 0) {
+        scale = static_cast<float>(std::pow(0.9, -static_cast<double>(mScaleIndex) / kWheelValue));
+    } else {
+        scale = 1.0f;
+    }
+
+    mCamera->setScale(scale);
+    mCamera->setCenter((scale / preScale) * (center - aCursorPos) + aCursorPos);
+    mResetRotationOrigin = true;
 }
 
 bool CanvasMover::updateByDragZoom(const QVector2D& aCursorPos, const QVector2D& aMoved) {

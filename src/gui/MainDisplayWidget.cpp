@@ -4,6 +4,7 @@
 #include <QMouseEvent>
 #include <QOpenGLFunctions>
 #include <QGuiApplication>
+#include <QSignalBlocker>
 #include "XC.h"
 #include "util/Finally.h"
 #include "gl/Util.h"
@@ -47,6 +48,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mUsingTablet(false),
     mViewSetting(),
     mCanvasMover(),
+    mZoomSlider(new QSlider(Qt::Vertical, this)),
     mMovingCanvasByTool(false),
     mMovingCanvasByKey(false),
     mMovingCanvasByMiddleMouseButton(false),
@@ -57,6 +59,26 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     this->setObjectName(QStringLiteral("MainDisplayWidget"));
     this->setMouseTracking(true);
     this->setAutoFillBackground(false); // avoid autofill on QPainter::begin()
+
+    mZoomSlider->setObjectName(QStringLiteral("canvasZoomSlider"));
+    mZoomSlider->setRange(mCanvasMover.minScaleIndex(), mCanvasMover.maxScaleIndex());
+    mZoomSlider->setSingleStep(30);
+    mZoomSlider->setPageStep(120);
+    mZoomSlider->setToolTip(tr("Zoom"));
+    mZoomSlider->setStyleSheet(
+        "QSlider#canvasZoomSlider { background: transparent; }"
+        "QSlider#canvasZoomSlider::groove:vertical {"
+        "  background: rgba(40, 40, 40, 105); width: 6px; border-radius: 3px;"
+        "}"
+        "QSlider#canvasZoomSlider::handle:vertical {"
+        "  background: rgba(225, 225, 225, 210); border: 1px solid rgba(50, 50, 50, 190);"
+        "  height: 14px; margin: 0 -5px; border-radius: 7px;"
+        "}"
+        "QSlider#canvasZoomSlider::sub-page:vertical,"
+        "QSlider#canvasZoomSlider::add-page:vertical { background: transparent; }"
+    );
+    connect(mZoomSlider, &QSlider::valueChanged, this, &MainDisplayWidget::setZoomFromSlider);
+    mZoomSlider->hide();
 
     // key binding
     if (mViaPoint.keyCommandMap()) {
@@ -158,7 +180,10 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
         mRenderInfo->camera.setScreenSize(this->size());
         mRenderInfo->camera.setImageSize(mProject->attribute().imageSize());
         mCanvasMover.setCamera(&(mRenderInfo->camera));
+        updateZoomSlider();
     }
+    mZoomSlider->setVisible(aProject != nullptr);
+    updateZoomSliderGeometry();
 
     updateRender();
 }
@@ -179,6 +204,7 @@ void MainDisplayWidget::resetCamera() {
         }
 
         mCanvasMover.setCamera(&camera);
+        updateZoomSlider();
     }
 }
 
@@ -654,6 +680,7 @@ void MainDisplayWidget::resizeGL(int w, int h) {
     if (mProjectTabBar) {
         mProjectTabBar->updateTabPosition(absSize);
     }
+    updateZoomSliderGeometry();
     GL_CHECK_ERROR();
 }
 
@@ -692,6 +719,7 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
                   mAbstractCursor.isPressedRight()
               );
         if (changed) {
+            updateZoomSlider();
             updateRender();
         }
     }
@@ -752,8 +780,42 @@ void MainDisplayWidget::wheelEvent(QWheelEvent* aEvent) {
     if (mCanvasMover.updateByWheel(
             QVector2D(aEvent->position()), aEvent->angleDelta().y(), mViaPoint.mouseSetting().invertMainViewScaling
         )) {
+        updateZoomSlider();
         updateRender();
     }
+}
+
+void MainDisplayWidget::updateZoomSlider() {
+    if (!mZoomSlider)
+        return;
+
+    const QSignalBlocker blocker(mZoomSlider);
+    mZoomSlider->setValue(mCanvasMover.scaleIndex());
+    if (mRenderInfo) {
+        mZoomSlider->setToolTip(tr("Zoom: %1%").arg(qRound(mRenderInfo->camera.scale() * 100.0f)));
+    }
+}
+
+void MainDisplayWidget::updateZoomSliderGeometry() {
+    if (!mZoomSlider)
+        return;
+
+    const int margin = 18;
+    const int width = 24;
+    const int height = qMin(160, qMax(80, this->height() - 2 * margin));
+    mZoomSlider->setGeometry(
+        qMax(0, this->width() - width - margin), qMax(0, this->height() - height - margin), width, height
+    );
+    mZoomSlider->raise();
+}
+
+void MainDisplayWidget::setZoomFromSlider(int aScaleIndex) {
+    if (!mRenderInfo)
+        return;
+
+    mCanvasMover.setScaleIndex(aScaleIndex, mRenderInfo->camera.screenCenter());
+    updateZoomSlider();
+    updateRender();
 }
 
 void MainDisplayWidget::tabletEvent(QTabletEvent* aEvent) {

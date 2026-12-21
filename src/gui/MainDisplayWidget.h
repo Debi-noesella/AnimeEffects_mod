@@ -7,6 +7,7 @@
 #include <QTabBar>
 #include <QReadWriteLock>
 #include <QVector3D>
+#include <QSlider>
 #include <QtMath>
 #include "util/LinkPointer.h"
 #include "util/Signaler.h"
@@ -80,6 +81,9 @@ private:
     virtual void tabletEvent(QTabletEvent* event);
 
     void updateCursor();
+    void updateZoomSlider();
+    void updateZoomSliderGeometry();
+    void setZoomFromSlider(int aScaleIndex);
     void clearFramebuffer(QOpenGLFramebufferObject& aFramebuffer, bool aTransparent);
     void renderScene(const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh);
     void drawOnionSkinTexture(GLuint aTexture, const QColor& aTint, float aOpacity);
@@ -114,6 +118,7 @@ private:
     bool mUsingTablet;
     MainViewSetting mViewSetting;
     CanvasMover mCanvasMover;
+    QSlider* mZoomSlider;
     bool mMovingCanvasByTool;
     bool mMovingCanvasByKey;
     bool mMovingCanvasByMiddleMouseButton;

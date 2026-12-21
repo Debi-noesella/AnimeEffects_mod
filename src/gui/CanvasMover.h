@@ -19,11 +19,17 @@ public:
     updateByMove(const QVector2D& aCursorPos, const QVector2D& aMoved, bool aPressedL, bool aPressedM, bool aPressedR);
     bool updateByDragZoom(const QVector2D& aCursorPos, const QVector2D& aMoved);
     bool updateByWheel(const QVector2D& aCursorPos, int aDelta, bool aInvertScaling);
+    int scaleIndex() const;
+    int minScaleIndex() const;
+    int maxScaleIndex() const;
+    void setScaleIndex(int aScaleIndex, const QVector2D& aCursorPos);
 
     void rotate(float aRotateRad);
     void resetRotation();
 
 private:
+    void updateScale(const QVector2D& aCursorPos);
+
     core::CameraInfo* mCamera;
     bool mMoving;
     bool mRotating;
