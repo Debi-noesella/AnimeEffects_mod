@@ -343,31 +343,38 @@ void MainDisplayWidget::paintGL() {
 
         QOpenGLFramebufferObject* destinationFramebuffer = mFramebuffer.data();
         QOpenGLFramebufferObject* targetFramebuffer = mCurrentFrameFramebuffer.data();
-        for (int distance = qMax(previousCount, nextCount); distance > 0; --distance) {
-            const int previousFrame = (currentFrame - distance + frameCount) % frameCount;
-            if (distance <= previousCount) {
-                auto time = currentTime;
-                time.frame.set(previousFrame);
-                clearFramebuffer(*mOnionFramebuffer, true);
-                renderScene(time, *mOnionFramebuffer, false);
-                compositeOnionSkinTexture(
-                    *targetFramebuffer, mOnionFramebuffer->texture(), destinationFramebuffer->texture(),
-                    settings.previousTint, settings.opacityForDistance(distance), settings.blendMode
-                );
-                std::swap(destinationFramebuffer, targetFramebuffer);
-            }
+        const auto renderOnionFrame = [&](int aFrame, const QColor& aTint, int aDistance) {
+            auto time = currentTime;
+            time.frame.set(aFrame);
+            clearFramebuffer(*mOnionFramebuffer, true);
+            renderScene(time, *mOnionFramebuffer, false);
+            compositeOnionSkinTexture(
+                *targetFramebuffer, mOnionFramebuffer->texture(), destinationFramebuffer->texture(),
+                aTint, settings.opacityForDistance(aDistance), settings.blendMode
+            );
+            std::swap(destinationFramebuffer, targetFramebuffer);
+        };
 
-            const int nextFrame = (currentFrame + distance) % frameCount;
-            if (distance <= nextCount) {
-                auto time = currentTime;
-                time.frame.set(nextFrame);
-                clearFramebuffer(*mOnionFramebuffer, true);
-                renderScene(time, *mOnionFramebuffer, false);
-                compositeOnionSkinTexture(
-                    *targetFramebuffer, mOnionFramebuffer->texture(), destinationFramebuffer->texture(),
-                    settings.nextTint, settings.opacityForDistance(distance), settings.blendMode
-                );
-                std::swap(destinationFramebuffer, targetFramebuffer);
+        if (settings.mode == OnionSkinMode::Fixed) {
+            const int previousFrame = qBound(0, settings.fixedPreviousFrame, frameCount - 1);
+            const int nextFrame = qBound(0, settings.fixedNextFrame, frameCount - 1);
+            if (previousFrame != currentFrame) {
+                renderOnionFrame(previousFrame, settings.previousTint, 1);
+            }
+            if (nextFrame != currentFrame) {
+                renderOnionFrame(nextFrame, settings.nextTint, 1);
+            }
+        } else {
+            for (int distance = qMax(previousCount, nextCount); distance > 0; --distance) {
+                const int previousFrame = (currentFrame - distance + frameCount) % frameCount;
+                if (distance <= previousCount) {
+                    renderOnionFrame(previousFrame, settings.previousTint, distance);
+                }
+
+                const int nextFrame = (currentFrame + distance) % frameCount;
+                if (distance <= nextCount) {
+                    renderOnionFrame(nextFrame, settings.nextTint, distance);
+                }
             }
         }
 

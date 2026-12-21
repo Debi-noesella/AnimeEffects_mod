@@ -2,8 +2,10 @@
 
 #include <QColorDialog>
 #include <QComboBox>
+#include <QFrame>
 #include <QFormLayout>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 
 namespace gui {
@@ -17,7 +19,8 @@ OnionSkinSetupDialog::OnionSkinSetupDialog(
     mPreviousTintButton(new QPushButton(this)),
     mNextTintButton(new QPushButton(this)),
     mOpacityBox(new QSpinBox(this)),
-    mBlendModeBox(new QComboBox(this)) {
+    mBlendModeBox(new QComboBox(this)),
+    mModeBox(new QComboBox(this)) {
     setWindowTitle(tr("Onioskin Setup"));
     setModal(false);
 
@@ -52,9 +55,28 @@ OnionSkinSetupDialog::OnionSkinSetupDialog(
             mOnChanged();
         }
     );
-    layout->addRow(tr("Modo"), mBlendModeBox);
+    layout->addRow(tr("Effect"), mBlendModeBox);
+
+    auto separator = new QFrame(this);
+    separator->setFrameShape(QFrame::HLine);
+    separator->setFrameShadow(QFrame::Sunken);
+    layout->addRow(separator);
+
+    mModeBox->addItem(tr("Normal"), static_cast<int>(OnionSkinMode::Normal));
+    mModeBox->addItem(tr("Fixed"), static_cast<int>(OnionSkinMode::Fixed));
+    mModeBox->setCurrentIndex(mModeBox->findData(static_cast<int>(mSettings.mode)));
+    connect(mModeBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, [this](int aIndex) {
+        mSettings.mode = static_cast<OnionSkinMode>(mModeBox->itemData(aIndex).toInt());
+        mOnChanged();
+    });
+    layout->addRow(tr("Mode"), mModeBox);
     adjustSize();
     setFixedSize(size());
+}
+
+void OnionSkinSetupDialog::setMode(OnionSkinMode aMode) {
+    const QSignalBlocker blocker(mModeBox);
+    mModeBox->setCurrentIndex(mModeBox->findData(static_cast<int>(aMode)));
 }
 
 void OnionSkinSetupDialog::chooseTint(bool aPrevious) {

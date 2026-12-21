@@ -207,8 +207,19 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         mOnionSkinSetupDialog.reset(new OnionSkinSetupDialog(
             mMainViewSetting.onionSkin,
             [this]() {
+                auto& settings = mMainViewSetting.onionSkin;
+                const int frameCount = mTarget->timeLineWidget().maxFrame() + 1;
+                if (settings.mode == OnionSkinMode::Fixed && frameCount > 1) {
+                    const int currentFrame = mTarget->timeLineWidget().currentFrame().get();
+                    if (settings.fixedPreviousFrame < 0) {
+                        settings.fixedPreviousFrame = (currentFrame + frameCount - 1) % frameCount;
+                    }
+                    if (settings.fixedNextFrame < 0) {
+                        settings.fixedNextFrame = (currentFrame + 1) % frameCount;
+                    }
+                }
                 mMainDisplay->onViewSettingChanged(mMainViewSetting);
-                mTarget->timeLineWidget().setOnionSkinSettings(mMainViewSetting.onionSkin);
+                mTarget->timeLineWidget().setOnionSkinSettings(settings);
             },
             this
         ));
@@ -259,6 +270,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         timeLine.onFrameUpdated.connect(&driver, &DriverHolder::onFrameUpdated);
         timeLine.onFrameUpdated.connect(&prop, &PropertyWidget::onFrameUpdated);
         timeLine.onPlayBackStateChanged.connect(&prop, &PropertyWidget::onPlayBackStateChanged);
+        timeLine.onOnionSkinSettingsChanged.connect(this, &MainWindow::onOnionSkinSettingsChanged);
 
         menu.onProjectAttributeUpdated.connect(&disp, &MainDisplayWidget::onProjectAttributeUpdated);
         menu.onProjectAttributeUpdated.connect(&timeLine, &TimeLineWidget::onProjectAttributeUpdated);
@@ -683,6 +695,15 @@ void MainWindow::onOnionSkinToggled(bool aChecked) {
     mTarget->playBackWidget().setOnionSkinEnabled(aChecked);
     mMainMenuBar->setOnionSkinChecked(aChecked);
     mTarget->timeLineWidget().setOnionSkinSettings(mMainViewSetting.onionSkin);
+    mMainDisplay->onViewSettingChanged(mMainViewSetting);
+}
+
+void MainWindow::onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings) {
+    mMainViewSetting.onionSkin = aSettings;
+    mOnionSkinSetupDialog->setMode(aSettings.mode);
+    mTarget->playBackWidget().setOnionSkinEnabled(aSettings.enabled);
+    mMainMenuBar->setOnionSkinChecked(aSettings.enabled);
+    mTarget->timeLineWidget().setOnionSkinSettings(aSettings);
     mMainDisplay->onViewSettingChanged(mMainViewSetting);
 }
 

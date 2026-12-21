@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QAction>
 #include <QTreeWidgetItem>
+#include <QMouseEvent>
 #include "core/TimeLineEvent.h"
 #include "ctrl/TimeLineEditor.h"
 #include "gui/ViaPoint.h"
@@ -61,6 +62,7 @@ public:
     void updateLines(QTreeWidgetItem* aTopNode);
     void updateLineSelection(core::ObjectNode* aRepresent);
     bool updateCursor(const core::AbstractCursor& aCursor);
+    util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
     void updateWheel(QWheelEvent* aEvent);
     void updateZoom(int aDelta, bool aInvertScaling = false);
     void updateProjectAttribute();
@@ -96,9 +98,15 @@ public:
 private:
     void updateTimeCursorPos();
     void drawOnionSkinMarkers(QPainter& aPainter) const;
+    void setOnionSkinFlag(bool aPrevious, int aFrame);
+    int timeRulerTop() const;
+    bool isInTimeRuler(const QPoint& aPos) const;
     void updateSize();
     void updateLinesRecursive(QTreeWidgetItem* aItem);
     virtual void paintEvent(QPaintEvent* aEvent);
+    virtual void mousePressEvent(QMouseEvent* aEvent);
+    virtual void mouseMoveEvent(QMouseEvent* aEvent);
+    virtual void mouseReleaseEvent(QMouseEvent* aEvent);
     void onTimeLineModified(core::TimeLineEvent& aEvent, bool aUndo);
     void onTreeRestructured(core::ObjectTreeEvent& aEvent, bool aUndo);
     void onProjectAttributeModified(core::ProjectEvent& aEvent, bool aUndo);
@@ -136,6 +144,9 @@ private:
 
     theme::TimeLine mTimelineTheme;
     OnionSkinSettings mOnionSkinSettings;
+    bool mDraggingFixedFlag;
+    bool mDraggingPreviousFlag;
+    bool mIgnoreNextContextMenu;
 };
 
 } // namespace gui

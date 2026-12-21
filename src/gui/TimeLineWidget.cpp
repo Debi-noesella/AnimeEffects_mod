@@ -23,6 +23,9 @@ TimeLineWidget::TimeLineWidget(
     mLastFrame(),
     mDoesLoop(false) {
     mInner = new TimeLineEditorWidget(aViaPoint, this);
+    mInner->onOnionSkinSettingsChanged.connect([this](const OnionSkinSettings& aSettings) {
+        onOnionSkinSettingsChanged(aSettings);
+    });
 
     this->setWidget(mInner);
     this->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -70,6 +73,8 @@ void TimeLineWidget::setOnionSkinSettings(const OnionSkinSettings& aSettings) {
 }
 
 core::Frame TimeLineWidget::currentFrame() const { return mInner->currentFrame(); }
+
+int TimeLineWidget::maxFrame() const { return mInner->maxFrame(); }
 
 void TimeLineWidget::stepFrame(bool aForward) {
     const int maxFrame = mInner->maxFrame();

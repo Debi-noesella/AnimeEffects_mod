@@ -11,6 +11,11 @@ enum class OnionSkinBlendMode {
     Difference
 };
 
+enum class OnionSkinMode {
+    Normal,
+    Fixed
+};
+
 struct OnionSkinSettings {
     static constexpr int kMaxFramesPerSide = 6;
 
@@ -20,6 +25,9 @@ struct OnionSkinSettings {
         nextFrameCount(1),
         previousTint(Qt::red),
         nextTint(Qt::blue),
+        mode(OnionSkinMode::Normal),
+        fixedPreviousFrame(-1),
+        fixedNextFrame(-1),
         initialOpacity(0.30f),
         opacityFalloff(0.05f),
         blendMode(OnionSkinBlendMode::Normal) {}
@@ -29,6 +37,9 @@ struct OnionSkinSettings {
     int nextFrameCount;
     QColor previousTint;
     QColor nextTint;
+    OnionSkinMode mode;
+    int fixedPreviousFrame;
+    int fixedNextFrame;
     float initialOpacity;
     float opacityFalloff;
     OnionSkinBlendMode blendMode;

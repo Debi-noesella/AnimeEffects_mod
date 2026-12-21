@@ -35,6 +35,7 @@ public:
     void setFrame(core::Frame aFrame);
     void setOnionSkinSettings(const OnionSkinSettings& aSettings);
     core::Frame currentFrame() const;
+    int maxFrame() const;
     void stepFrame(bool aForward);
     void zoom(bool aZoomIn);
 
@@ -42,6 +43,7 @@ public:
     util::Signaler<void()> onFrameUpdated;
     util::Signaler<void()> onTimeFormatChanged;
     util::Signaler<void(bool)> onPlayBackStateChanged;
+    util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
 
 
 public:

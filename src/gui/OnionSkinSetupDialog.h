@@ -14,6 +14,7 @@ namespace gui {
 class OnionSkinSetupDialog: public QDialog {
 public:
     OnionSkinSetupDialog(OnionSkinSettings& aSettings, const std::function<void()>& aOnChanged, QWidget* aParent);
+    void setMode(OnionSkinMode aMode);
 
 private:
     void chooseTint(bool aPrevious);
@@ -25,6 +26,7 @@ private:
     QPushButton* mNextTintButton;
     QSpinBox* mOpacityBox;
     QComboBox* mBlendModeBox;
+    QComboBox* mModeBox;
 };
 
 } // namespace gui

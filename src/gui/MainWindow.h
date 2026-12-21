@@ -71,6 +71,7 @@ public:
     void onUndoTriggered();
     void onUndoRedoWindowToggled(bool aChecked);
     void onOnionSkinToggled(bool aChecked);
+    void onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings);
     void onLoopToggle();
     void onRedoTriggered();
 

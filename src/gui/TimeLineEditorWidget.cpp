@@ -74,7 +74,11 @@ TimeLineEditorWidget::TimeLineEditorWidget(ViaPoint& aViaPoint, QWidget* aParent
     mCopyTargets(),
     mPastePos(),
     mOnPasting(),
-    mTimelineTheme() {
+    mTimelineTheme(),
+    mOnionSkinSettings(),
+    mDraggingFixedFlag(false),
+    mDraggingPreviousFlag(false),
+    mIgnoreNextContextMenu(false) {
     mTimeCursor.show();
 
     mEditor.reset(new ctrl::TimeLineEditor());
@@ -343,6 +347,24 @@ void TimeLineEditorWidget::drawOnionSkinMarkers(QPainter& aPainter) const {
         return;
 
     const int currentFrame = mEditor->currentFrame().get();
+    if (mOnionSkinSettings.mode == OnionSkinMode::Fixed) {
+        const auto drawFixedMarker = [&aPainter, this](int aFrame, const QColor& aColor) {
+            const qreal x = mEditor->frameToPixel(aFrame);
+            const qreal y =
+                mEditor->currentTimeCursorPos().y() - static_cast<int>(mCamera->leftTopPos().y());
+            QPolygonF diamond;
+            diamond << QPointF(x, y - 5) << QPointF(x + 5, y) << QPointF(x, y + 5) << QPointF(x - 5, y);
+            aPainter.setPen(QPen(aColor.darker(150), 1));
+            aPainter.setBrush(aColor);
+            aPainter.drawPolygon(diamond);
+        };
+        drawFixedMarker(
+            qBound(0, mOnionSkinSettings.fixedPreviousFrame, frameCount - 1), mOnionSkinSettings.previousTint
+        );
+        drawFixedMarker(qBound(0, mOnionSkinSettings.fixedNextFrame, frameCount - 1), mOnionSkinSettings.nextTint);
+        return;
+    }
+
     const int previousCount = qMin(
         qBound(0, mOnionSkinSettings.previousFrameCount, OnionSkinSettings::kMaxFramesPerSide), frameCount - 1
     );
@@ -377,6 +399,81 @@ void TimeLineEditorWidget::drawOnionSkinMarkers(QPainter& aPainter) const {
     }
 }
 
+void TimeLineEditorWidget::mousePressEvent(QMouseEvent* aEvent) {
+    if (aEvent->button() == Qt::RightButton && (aEvent->modifiers() & Qt::ControlModifier) &&
+        mOnionSkinSettings.enabled && mOnionSkinSettings.mode == OnionSkinMode::Fixed &&
+        isInTimeRuler(aEvent->pos())) {
+        const int frameCount = mEditor->maxFrame() + 1;
+        if (frameCount > 1) {
+            const int previousFrame = qBound(0, mOnionSkinSettings.fixedPreviousFrame, frameCount - 1);
+            const int nextFrame = qBound(0, mOnionSkinSettings.fixedNextFrame, frameCount - 1);
+            const int previousDistance = qAbs(aEvent->pos().x() - mEditor->frameToPixel(previousFrame));
+            const int nextDistance = qAbs(aEvent->pos().x() - mEditor->frameToPixel(nextFrame));
+            if (qMin(previousDistance, nextDistance) <= 8) {
+                mDraggingFixedFlag = true;
+                mDraggingPreviousFlag = previousDistance <= nextDistance;
+                aEvent->accept();
+                return;
+            }
+        }
+    }
+    QWidget::mousePressEvent(aEvent);
+}
+
+void TimeLineEditorWidget::mouseMoveEvent(QMouseEvent* aEvent) {
+    if (mDraggingFixedFlag && (aEvent->buttons() & Qt::RightButton) &&
+        (aEvent->modifiers() & Qt::ControlModifier)) {
+        setOnionSkinFlag(mDraggingPreviousFlag, mEditor->pixelToFrame(aEvent->pos().x()));
+        mIgnoreNextContextMenu = true;
+        aEvent->accept();
+        return;
+    }
+    QWidget::mouseMoveEvent(aEvent);
+}
+
+void TimeLineEditorWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
+    if (mDraggingFixedFlag && aEvent->button() == Qt::RightButton) {
+        mDraggingFixedFlag = false;
+        mIgnoreNextContextMenu = true;
+        aEvent->accept();
+        return;
+    }
+    QWidget::mouseReleaseEvent(aEvent);
+}
+
+void TimeLineEditorWidget::setOnionSkinFlag(bool aPrevious, int aFrame) {
+    const int frameCount = mEditor->maxFrame() + 1;
+    if (frameCount <= 0)
+        return;
+
+    const int frame = qBound(0, aFrame, frameCount - 1);
+    const int currentFrame = mEditor->currentFrame().get();
+    mOnionSkinSettings.enabled = true;
+    mOnionSkinSettings.mode = OnionSkinMode::Fixed;
+    if (aPrevious) {
+        mOnionSkinSettings.fixedPreviousFrame = frame;
+        if (mOnionSkinSettings.fixedNextFrame < 0) {
+            mOnionSkinSettings.fixedNextFrame = (currentFrame + 1) % frameCount;
+        }
+    } else {
+        mOnionSkinSettings.fixedNextFrame = frame;
+        if (mOnionSkinSettings.fixedPreviousFrame < 0) {
+            mOnionSkinSettings.fixedPreviousFrame = (currentFrame + frameCount - 1) % frameCount;
+        }
+    }
+    update();
+    onOnionSkinSettingsChanged(mOnionSkinSettings);
+}
+
+int TimeLineEditorWidget::timeRulerTop() const {
+    return mCamera ? -static_cast<int>(mCamera->leftTopPos().y()) : 0;
+}
+
+bool TimeLineEditorWidget::isInTimeRuler(const QPoint& aPos) const {
+    const int top = timeRulerTop();
+    return aPos.y() >= top && aPos.y() < top + 22;
+}
+
 void TimeLineEditorWidget::onTimeLineModified(core::TimeLineEvent&, bool) {
     if (!mOnPasting) {
         mCopyTargets = core::TimeLineEvent();
@@ -392,7 +489,21 @@ void TimeLineEditorWidget::onProjectAttributeModified(core::ProjectEvent&, bool)
 }
 
 void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
+    if (mIgnoreNextContextMenu) {
+        mIgnoreNextContextMenu = false;
+        return;
+    }
+
     QMenu menu(this);
+    if (isInTimeRuler(aPos) && mProject) {
+        const int frame = mEditor->pixelToFrame(aPos.x());
+        QAction* setFlagA = menu.addAction(tr("Set flag A"));
+        QAction* setFlagB = menu.addAction(tr("Set flag B"));
+        connect(setFlagA, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(true, frame); });
+        connect(setFlagB, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(false, frame); });
+        menu.exec(this->mapToGlobal(aPos));
+        return;
+    }
 
     mTargets = core::TimeLineEvent();
     if (mEditor->checkContactWithKeyFocus(mTargets, aPos)) {
