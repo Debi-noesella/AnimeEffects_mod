@@ -3,6 +3,7 @@
 
 #include <tuple>
 #include <QVector>
+#include <QVector2D>
 #include "util/TreePos.h"
 #include "util/LifeLink.h"
 #include "util/NonCopyable.h"
@@ -19,6 +20,8 @@
 #include "core/TimeCacheLock.h"
 namespace core {
 class SortAndRenderCall;
+class CameraInfo;
+class LayerNode;
 }
 
 namespace core {
@@ -42,6 +45,9 @@ public:
     const TimeCacheLock& timeCacheLock() const { return mTimeCacheLock; }
 
     void render(const RenderInfo& aRenderInfo, bool aUseWorkingCache);
+    LayerNode* pickLayerAt(
+        const QVector2D& aScreenPoint, const CameraInfo& aCamera, const TimeInfo& aTime, bool aRefreshCache
+    );
 
     cmnd::Vector createNodeDeleter(ObjectNode& aNode);
     // cmnd::Vector createNodeMover(const util::TreePos& aFrom, const util::TreePos& aTo);

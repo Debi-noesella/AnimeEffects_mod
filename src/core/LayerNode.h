@@ -71,6 +71,9 @@ public:
     virtual img::BlendMode blendMode() const;
     virtual void setBlendMode(img::BlendMode);
 
+    void cachePickerGeometry();
+    bool containsScreenPoint(const QVector2D& aPoint, const CameraInfo& aCamera) const;
+
 private:
     void transformShape(const RenderInfo& aInfo, const TimeCacheAccessor&);
     void renderShape(const RenderInfo& aInfo, const TimeCacheAccessor&);
@@ -86,6 +89,8 @@ private:
 
     MeshTransformer mMeshTransformer;
     LayerMesh* mCurrentMesh;
+    QVector<gl::Vector3> mPickerPositions;
+    QVector<GLuint> mPickerIndices;
     std::vector<Renderer::SortUnit> mClippees; // a cache for performance
 };
 

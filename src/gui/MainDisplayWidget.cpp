@@ -1,6 +1,8 @@
 #include <functional>
 #include <array>
 #include <utility>
+#include <QFontMetrics>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QOpenGLFunctions>
 #include <QGuiApplication>
@@ -11,6 +13,7 @@
 #include "gl/Framebuffer.h"
 #include "gl/Texture.h"
 #include "core/ClippingFrame.h"
+#include "core/LayerNode.h"
 #include "gui/MainDisplayWidget.h"
 #include "gui/ProjectHook.h"
 #include "gui/ViaPoint.h"
@@ -49,6 +52,10 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mViewSetting(),
     mCanvasMover(),
     mZoomSlider(new QSlider(Qt::Vertical, this)),
+    mLayerHoverActive(),
+    mLayerPickerCacheDirty(true),
+    mLayerHoverPosition(),
+    mHoveredLayerName(),
     mMovingCanvasByTool(false),
     mMovingCanvasByKey(false),
     mMovingCanvasByMiddleMouseButton(false),
@@ -169,6 +176,8 @@ MainDisplayWidget::~MainDisplayWidget() {
 
 void MainDisplayWidget::setProject(core::Project* aProject) {
     mProject.reset();
+    mLayerPickerCacheDirty = true;
+    mHoveredLayerName.clear();
 
     mRenderInfo = nullptr;
     mAbstractCursor = core::AbstractCursor();
@@ -365,6 +374,7 @@ void MainDisplayWidget::paintGL() {
 
         clearFramebuffer(*mCurrentFrameFramebuffer, true);
         renderScene(currentTime, *mCurrentFrameFramebuffer, mViewSetting.showLayerMesh);
+        updateLayerHover();
         drawOnionSkinTexture(mCurrentFrameFramebuffer->texture(), Qt::white, 1.0f);
 
         QOpenGLFramebufferObject* destinationFramebuffer = mFramebuffer.data();
@@ -445,6 +455,7 @@ void MainDisplayWidget::paintGL() {
             mDriver->renderGL(*mRenderInfo, gridTarget);
             GL_CHECK_ERROR();
         }
+        updateLayerHover();
 
         if (!mFramebuffer->release()) {
             XC_FATAL_ERROR("OpenGL Error", "Failed to unbind framebuffer.", "");
@@ -653,6 +664,7 @@ void MainDisplayWidget::paintEvent(QPaintEvent* aEvent) {
         mDriver->renderQt(*mRenderInfo, *painter);
         GL_CHECK_ERROR();
     }
+    drawLayerHoverLabel(*painter);
     // we must call end function
     mPainterHandle->end();
 }
@@ -685,6 +697,15 @@ void MainDisplayWidget::resizeGL(int w, int h) {
 }
 
 void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
+    const bool hoverActive = aEvent->modifiers().testFlag(Qt::AltModifier);
+    const bool hoverChanged = mLayerHoverActive != hoverActive || mLayerHoverPosition != aEvent->pos();
+    mLayerHoverActive = hoverActive;
+    mLayerHoverPosition = aEvent->pos();
+    if (!mLayerHoverActive)
+        mHoveredLayerName.clear();
+    if (hoverChanged)
+        updateRender();
+
     if (mRenderInfo) {
         if (mAbstractCursor.setMouseMove(aEvent, mRenderInfo->camera)) {
             if (mIsAdjustingBrushRadius) {
@@ -723,6 +744,45 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
             updateRender();
         }
     }
+}
+
+void MainDisplayWidget::keyReleaseEvent(QKeyEvent* aEvent) {
+    QOpenGLWidget::keyReleaseEvent(aEvent);
+    if (aEvent->key() == Qt::Key_Alt && mLayerHoverActive) {
+        mLayerHoverActive = false;
+        mHoveredLayerName.clear();
+        updateRender();
+    }
+}
+
+void MainDisplayWidget::updateLayerHover() {
+    if (!mLayerHoverActive || !mProject || !mDriver || !mRenderInfo) {
+        mHoveredLayerName.clear();
+        return;
+    }
+
+    core::LayerNode* layer = mProject->objectTree().pickLayerAt(
+        QVector2D(mLayerHoverPosition), mRenderInfo->camera, mRenderInfo->time, mLayerPickerCacheDirty
+    );
+    mLayerPickerCacheDirty = false;
+    mHoveredLayerName = layer ? layer->name() : QString();
+}
+
+void MainDisplayWidget::drawLayerHoverLabel(QPainter& aPainter) const {
+    if (!mLayerHoverActive || mHoveredLayerName.isEmpty())
+        return;
+
+    const QFontMetrics metrics(aPainter.font());
+    const QSize textSize(metrics.horizontalAdvance(mHoveredLayerName), metrics.height());
+    QRect labelRect(mLayerHoverPosition + QPoint(14, 14), textSize + QSize(12, 6));
+    if (labelRect.right() >= width())
+        labelRect.moveRight(width() - 1);
+    if (labelRect.bottom() >= height())
+        labelRect.moveBottom(height() - 1);
+
+    aPainter.fillRect(labelRect, QColor(35, 35, 35, 220));
+    aPainter.setPen(Qt::white);
+    aPainter.drawText(labelRect.adjusted(6, 3, -6, -3), Qt::AlignLeft | Qt::AlignVCenter, mHoveredLayerName);
 }
 
 void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
@@ -842,9 +902,13 @@ void MainDisplayWidget::tabletEvent(QTabletEvent* aEvent) {
     aEvent->accept();
 }
 
-void MainDisplayWidget::onVisualUpdated() { updateRender(); }
+void MainDisplayWidget::onVisualUpdated() {
+    mLayerPickerCacheDirty = true;
+    updateRender();
+}
 
 void MainDisplayWidget::onToolChanged(ctrl::ToolType aType) {
+    mLayerPickerCacheDirty = true;
     if (mIsSuppressingBrushStroke) {
         if (mDriver) {
             mDriver->endBrushRadiusAdjustment();

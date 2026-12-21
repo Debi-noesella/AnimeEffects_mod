@@ -92,6 +92,56 @@ void ObjectTree::render(const RenderInfo& aInfo, bool aUseWorkingCache) {
     }
 }
 
+LayerNode* ObjectTree::pickLayerAt(
+    const QVector2D& aScreenPoint, const CameraInfo& aCamera, const TimeInfo& aTime, bool aRefreshCache
+) {
+    if (!mTopNode)
+        return nullptr;
+
+    struct LayerDepth {
+        LayerDepth(LayerNode* aLayer, float aDepth): layer(aLayer), depth(aDepth) {}
+        LayerNode* layer;
+        float depth;
+    };
+
+    TimeCacheAccessor accessor(*mTopNode, mTimeCacheLock, aTime, false);
+    std::vector<LayerDepth> layers;
+    std::function<void(ObjectNode*, bool)> collect = [&](ObjectNode* aNode, bool aCanPush) {
+        if (!aNode || !aNode->isVisible())
+            return;
+
+        Renderer* renderer = aNode->renderer();
+        if (renderer && aCanPush) {
+            if (renderer->isClipped()) {
+                aCanPush = false;
+            } else if (auto layer = dynamic_cast<LayerNode*>(aNode)) {
+                if (!accessor.get(*aNode).opa().isZero()) {
+                    layers.push_back(LayerDepth(layer, accessor.get(*aNode).worldDepth()));
+                }
+            }
+        }
+
+        auto& children = aNode->children();
+        for (auto itr = children.rbegin(); itr != children.rend(); ++itr) {
+            collect(*itr, aCanPush);
+        }
+    };
+    collect(mTopNode.data(), true);
+    std::stable_sort(layers.begin(), layers.end(), [](const LayerDepth& aLeft, const LayerDepth& aRight) {
+        return aLeft.depth < aRight.depth;
+    });
+
+    if (aRefreshCache) {
+        for (auto& layer : layers)
+            layer.layer->cachePickerGeometry();
+    }
+    for (auto itr = layers.rbegin(); itr != layers.rend(); ++itr) {
+        if (itr->layer->containsScreenPoint(aScreenPoint, aCamera))
+            return itr->layer;
+    }
+    return nullptr;
+}
+
 cmnd::Vector ObjectTree::createNodeDeleter(ObjectNode& aNode) {
     cmnd::Vector commands;
 

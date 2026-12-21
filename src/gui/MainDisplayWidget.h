@@ -25,6 +25,8 @@
 #include "ctrl/Painter.h"
 #include "gui/MainViewSetting.h"
 #include "gui/CanvasMover.h"
+class QKeyEvent;
+class QPainter;
 namespace gui {
 class ProjectTabBar;
 }
@@ -75,12 +77,15 @@ private:
     virtual void paintEvent(QPaintEvent* event);
     virtual void resizeGL(int w, int h);
     virtual void mouseMoveEvent(QMouseEvent* event);
+    virtual void keyReleaseEvent(QKeyEvent* event);
     virtual void mousePressEvent(QMouseEvent* event);
     virtual void mouseReleaseEvent(QMouseEvent* event);
     virtual void wheelEvent(QWheelEvent* event);
     virtual void tabletEvent(QTabletEvent* event);
 
     void updateCursor();
+    void updateLayerHover();
+    void drawLayerHoverLabel(QPainter& aPainter) const;
     void updateZoomSlider();
     void updateZoomSliderGeometry();
     void setZoomFromSlider(int aScaleIndex);
@@ -119,6 +124,10 @@ private:
     MainViewSetting mViewSetting;
     CanvasMover mCanvasMover;
     QSlider* mZoomSlider;
+    bool mLayerHoverActive;
+    bool mLayerPickerCacheDirty;
+    QPoint mLayerHoverPosition;
+    QString mHoveredLayerName;
     bool mMovingCanvasByTool;
     bool mMovingCanvasByKey;
     bool mMovingCanvasByMiddleMouseButton;

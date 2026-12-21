@@ -1,3 +1,5 @@
+#include <cmath>
+#include <algorithm>
 #include <utility>
 #include <QMatrix4x4>
 #include <QOpenGLFunctions>
@@ -135,6 +137,53 @@ void LayerNode::setBlendMode(img::BlendMode aMode) {
         key->data().setBlendMode(aMode);
         mShaderHolder.reserveShaders(aMode);
     }
+}
+
+void LayerNode::cachePickerGeometry() {
+    mPickerPositions.clear();
+    mPickerIndices.clear();
+    if (!mCurrentMesh || mCurrentMesh->vertexCount() <= 0 || mCurrentMesh->indexCount() <= 0)
+        return;
+
+    const int vertexCount = mCurrentMesh->vertexCount();
+    mPickerPositions.resize(vertexCount);
+    auto& buffer = mCurrentMesh->getMeshBuffer().outPositions;
+    buffer.bind();
+    gl::Global::functions().glGetBufferSubData(
+        GL_ARRAY_BUFFER, 0, sizeof(gl::Vector3) * vertexCount, mPickerPositions.data()
+    );
+    buffer.release();
+
+    const int indexCount = mCurrentMesh->indexCount();
+    mPickerIndices.resize(indexCount);
+    std::copy(mCurrentMesh->indices(), mCurrentMesh->indices() + indexCount, mPickerIndices.begin());
+}
+
+bool LayerNode::containsScreenPoint(const QVector2D& aPoint, const CameraInfo& aCamera) const {
+    const float epsilon = 0.001f;
+    for (int i = 0; i + 2 < mPickerIndices.size(); i += 3) {
+        const GLuint i0 = mPickerIndices[i];
+        const GLuint i1 = mPickerIndices[i + 1];
+        const GLuint i2 = mPickerIndices[i + 2];
+        if (i0 >= (GLuint)mPickerPositions.size() || i1 >= (GLuint)mPickerPositions.size() ||
+            i2 >= (GLuint)mPickerPositions.size()) {
+            continue;
+        }
+
+        const QVector2D p0 = aCamera.toScreenPos(mPickerPositions[i0].pos2D());
+        const QVector2D edge1 = aCamera.toScreenPos(mPickerPositions[i1].pos2D()) - p0;
+        const QVector2D edge2 = aCamera.toScreenPos(mPickerPositions[i2].pos2D()) - p0;
+        const QVector2D point = aPoint - p0;
+        const float determinant = edge1.x() * edge2.y() - edge2.x() * edge1.y();
+        if (std::abs(determinant) < epsilon)
+            continue;
+
+        const float u = (point.x() * edge2.y() - edge2.x() * point.y()) / determinant;
+        const float v = (edge1.x() * point.y() - point.x() * edge1.y()) / determinant;
+        if (u >= -epsilon && v >= -epsilon && u + v <= 1.0f + epsilon)
+            return true;
+    }
+    return false;
 }
 
 void LayerNode::prerender(const RenderInfo& aInfo, const TimeCacheAccessor& aAccessor) {
