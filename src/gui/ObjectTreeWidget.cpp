@@ -37,6 +37,7 @@
 #include "ctrl/TimeLineRow.h"
 #include "ctrl/CmndName.h"
 #include "gui/ObjectTreeWidget.h"
+#include "gui/MainMenuBar.h"
 #include "gui/ResourceDialog.h"
 #include "gui/ProjectHook.h"
 #include "gui/obj/obj_MoveItem.h"
@@ -761,11 +762,19 @@ void ObjectTreeWidget::onImportPSDSequenceTriggered(bool) {
                     project->attribute().setMaxFrame(newMaxFrame);
                     auto event = core::ProjectEvent::maxFrameChangeEvent(*project);
                     project->onProjectAttributeModified(event, false);
+                    if (mViaPoint.mainMenuBar()) {
+                        mViaPoint.mainMenuBar()->onProjectAttributeUpdated();
+                        mViaPoint.mainMenuBar()->onVisualUpdated();
+                    }
                 },
                 [=]() {
                     project->attribute().setMaxFrame(oldMaxFrame);
                     auto event = core::ProjectEvent::maxFrameChangeEvent(*project);
                     project->onProjectAttributeModified(event, true);
+                    if (mViaPoint.mainMenuBar()) {
+                        mViaPoint.mainMenuBar()->onProjectAttributeUpdated();
+                        mViaPoint.mainMenuBar()->onVisualUpdated();
+                    }
                 }
             ));
         }
