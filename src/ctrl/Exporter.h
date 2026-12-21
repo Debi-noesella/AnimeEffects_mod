@@ -85,6 +85,7 @@ public:
     Result execute(const CommonParam& aCommon, const ImageParam& aImage);
     Result execute(const CommonParam& aCommon, const GifParam& aGif);
     Result execute(const CommonParam& aCommon, const VideoParam& aVideo);
+    Result executeCurrentFrame(const QString& aPath);
 
     const QString& log() const { return mLog; }
     bool isCanceled() const { return mIsCanceled; }

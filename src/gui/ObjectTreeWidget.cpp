@@ -3,8 +3,13 @@
 #include <QScrollBar>
 #include <QDragMoveEvent>
 #include <QModelIndexList>
+#include <QFileDialog>
 #include <QStyle>
 #include <QProxyStyle>
+#include <set>
+#include <utility>
+#include <vector>
+#include "ctrl/Exporter.h"
 #include "ctrl/TimeLineEditor.h"
 #include "qmessagebox.h"
 #include "util/TreeUtil.h"
@@ -31,6 +36,87 @@ namespace {
 static const int kTopItemSize = 22;
 static const int kItemSize = ctrl::TimeLineRow::kHeight;
 static const int kItemSizeInc = ctrl::TimeLineRow::kIncrease;
+
+class VisibilityRestore {
+public:
+    VisibilityRestore(core::ObjectTree& aTree, core::ObjectNode& aTarget): mVisibility() {
+        std::set<core::ObjectNode*> included;
+        std::vector<core::ObjectNode*> pending;
+
+        auto includeSubtree = [&](core::ObjectNode* aRoot) {
+            if (!aRoot)
+                return;
+            if (included.insert(aRoot).second) {
+                pending.push_back(aRoot);
+            }
+            core::ObjectNode::Iterator iterator(aRoot);
+            while (iterator.hasNext()) {
+                core::ObjectNode* node = iterator.next();
+                if (included.insert(node).second) {
+                    pending.push_back(node);
+                }
+            }
+        };
+
+        includeSubtree(&aTarget);
+        for (core::ObjectNode* parent = aTarget.parent(); parent; parent = parent->parent()) {
+            if (included.insert(parent).second) {
+                pending.push_back(parent);
+            }
+        }
+
+        while (!pending.empty()) {
+            core::ObjectNode* node = pending.back();
+            pending.pop_back();
+            core::Renderer* renderer = node->renderer();
+            if (!renderer)
+                continue;
+
+            if (renderer->isClipped()) {
+                core::ObjectNode* clippedLayer = node;
+                while (clippedLayer->prevSib() && clippedLayer->prevSib()->renderer() &&
+                       clippedLayer->prevSib()->renderer()->isClipped()) {
+                    clippedLayer = clippedLayer->prevSib();
+                }
+                while (clippedLayer && clippedLayer->renderer() && clippedLayer->renderer()->isClipped()) {
+                    includeSubtree(clippedLayer);
+                    clippedLayer = clippedLayer->nextSib();
+                }
+                if (clippedLayer && clippedLayer->renderer() && !clippedLayer->renderer()->isClipped()) {
+                    includeSubtree(clippedLayer);
+                }
+            } else {
+                core::ObjectNode* clippedLayer = node->prevSib();
+                while (clippedLayer && clippedLayer->renderer() && clippedLayer->renderer()->isClipped()) {
+                    includeSubtree(clippedLayer);
+                    clippedLayer = clippedLayer->prevSib();
+                }
+            }
+        }
+
+        core::ObjectNode* topNode = aTree.topNode();
+        if (topNode) {
+            mVisibility.push_back(std::make_pair(topNode, topNode->isVisible()));
+            core::ObjectNode::Iterator iterator(topNode);
+            while (iterator.hasNext()) {
+                core::ObjectNode* node = iterator.next();
+                mVisibility.push_back(std::make_pair(node, node->isVisible()));
+            }
+            for (const auto& entry : mVisibility) {
+                entry.first->setVisibility(included.count(entry.first) != 0);
+            }
+        }
+    }
+
+    ~VisibilityRestore() {
+        for (const auto& entry : mVisibility) {
+            entry.first->setVisibility(entry.second);
+        }
+    }
+
+private:
+    std::vector<std::pair<core::ObjectNode*, bool>> mVisibility;
+};
 } // namespace
 
 namespace gui {
@@ -54,6 +140,7 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
     mRenameAction(),
     mObjectAction(),
     mFolderAction(),
+    mExportCurrentFrameAction(),
     mDeleteAction() {
     this->setObjectName("objectTree");
     this->setFocusPolicy(Qt::NoFocus);
@@ -99,6 +186,11 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
 
         mFolderAction = new QAction(tr("Create folder"), this);
         mFolderAction->connect(mFolderAction, &QAction::triggered, this, &ObjectTreeWidget::onFolderActionTriggered);
+
+        mExportCurrentFrameAction = new QAction(tr("Export current frame"), this);
+        mExportCurrentFrameAction->connect(
+            mExportCurrentFrameAction, &QAction::triggered, this, &ObjectTreeWidget::onExportCurrentFrameTriggered
+        );
 
         mDeleteAction = new QAction(tr("Delete"), this);
         mDeleteAction->connect(mDeleteAction, &QAction::triggered, this, &ObjectTreeWidget::onDeleteActionTriggered);
@@ -409,6 +501,8 @@ void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
         {
             if (objItem && objItem->node().parent()) {
                 menu.addSeparator();
+                menu.addAction(mExportCurrentFrameAction);
+                menu.addSeparator();
                 menu.addAction(mPasteAction);
                 menu.addSeparator();
                 menu.addAction(mDeleteAction);
@@ -416,6 +510,32 @@ void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
         }
 
         menu.exec(this->mapToGlobal(aPos));
+    }
+}
+
+void ObjectTreeWidget::onExportCurrentFrameTriggered(bool) {
+    obj::Item* item = obj::Item::cast(mActionItem);
+    if (!mProject || !item || item->isTopNode())
+        return;
+
+    QFileDialog dialog(this, tr("Export current frame"));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setFileMode(QFileDialog::AnyFile);
+    dialog.setNameFilter(tr("PNG image (*.png)"));
+    dialog.setDefaultSuffix("png");
+    dialog.selectFile(item->node().name() + ".png");
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty())
+        return;
+
+    const QString filePath = dialog.selectedFiles().first();
+    ctrl::Exporter exporter(*mProject);
+    const ctrl::Exporter::Result result = [&]() {
+        VisibilityRestore visibility(mProject->objectTree(), item->node());
+        return exporter.executeCurrentFrame(filePath);
+    }();
+
+    if (!result) {
+        QMessageBox::warning(this, tr("Export Error"), result.message);
     }
 }
 

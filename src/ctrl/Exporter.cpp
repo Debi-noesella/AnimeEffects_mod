@@ -195,6 +195,66 @@ Exporter::Result Exporter::execute(const CommonParam& aCommon, const ImageParam&
     return execute();
 }
 
+Exporter::Result Exporter::executeCurrentFrame(const QString& aPath) {
+    const QFileInfo filePath(aPath);
+    if (filePath.fileName().isEmpty() || filePath.suffix().compare("png", Qt::CaseInsensitive) != 0 ||
+        !filePath.dir().exists()) {
+        mLog = "Invalid PNG output path.";
+        return Result(ResultCode_InvalidOperation, mLog);
+    }
+
+    gl::Global::makeCurrent();
+    if (!mTextureDrawer.init()) {
+        mLog = "Failed to initialize TextureDrawer.";
+        return Result(ResultCode_UnclassfiedError, mLog);
+    }
+
+    const QSize imageSize = mProject.attribute().imageSize();
+    createFramebuffers(imageSize, imageSize);
+    mClippingFrame.reset(new core::ClippingFrame());
+    mClippingFrame->resize(imageSize);
+    mDestinationTexturizer.reset(new core::DestinationTexturizer());
+    mDestinationTexturizer->resize(imageSize);
+
+    mClippingFrame->clearTexture();
+    mClippingFrame->resetClippingId();
+    mDestinationTexturizer->clearTexture();
+
+    auto& framebuffer = *mFramebuffers.front();
+    if (!framebuffer.bind()) {
+        mLog = "Failed to bind export framebuffer.";
+        return Result(ResultCode_UnclassfiedError, mLog);
+    }
+
+    gl::Util::setViewportAsActualPixels(imageSize);
+    gl::Util::clearColorBuffer(0.0, 0.0, 0.0, 0.0);
+    gl::Util::resetRenderState();
+
+    core::RenderInfo renderInfo;
+    renderInfo.camera.reset(imageSize, 1.0, imageSize, QPoint());
+    renderInfo.time = mProject.currentTimeInfo();
+    renderInfo.framebuffer = framebuffer.handle();
+    renderInfo.dest = framebuffer.texture();
+    renderInfo.clippingFrame = mClippingFrame.data();
+    renderInfo.destTexturizer = mDestinationTexturizer.data();
+
+    mProject.objectTree().render(renderInfo, true);
+
+    if (!framebuffer.release()) {
+        mLog = "Failed to release export framebuffer.";
+        return Result(ResultCode_UnclassfiedError, mLog);
+    }
+
+    const QImage image = framebuffer.toImage();
+    if (!image.save(aPath, "PNG")) {
+        mLog = "Failed to save PNG image.";
+        return Result(ResultCode_UnclassfiedError, mLog);
+    }
+
+    mLog = "Success.";
+    return Result(ResultCode_Success, mLog);
+}
+
 Exporter::Result Exporter::execute(const CommonParam& aCommon, const GifParam& aGif) {
     const QString outFile = QFileInfo(aCommon.path).absoluteFilePath();
     const QString workFile = outFile + "videocache.mp4";
