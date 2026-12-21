@@ -24,7 +24,13 @@ namespace ffd {
 
     //-------------------------------------------------------------------------------------------------
     BrushMode::BrushMode(core::Project& aProject, Targets& aTargets):
-        mProject(aProject), mTargets(aTargets), mParam(), mStatus(), mToolPressure(1.0f), mPenPressure(1.0f) {}
+        mProject(aProject),
+        mTargets(aTargets),
+        mParam(),
+        mStatus(),
+        mToolPressure(1.0f),
+        mPenPressure(1.0f),
+        mIsAdjustingRadius() {}
 
     void BrushMode::updateParam(const FFDParam& aParam) {
         mStatus.brush.setRadius(aParam.type == FFDParam::Type_Pencil ? aParam.radius : aParam.eraseRadius);
@@ -32,8 +38,20 @@ namespace ffd {
         mToolPressure = mParam.pressure;
     }
 
+    void BrushMode::setRadiusAdjustmentActive(bool aIsActive) {
+        if (aIsActive) {
+            mStatus.clear();
+        }
+        mIsAdjustingRadius = aIsActive;
+    }
+
     bool BrushMode::updateCursor(const core::CameraInfo&, const core::AbstractCursor& aCursor) {
         mPenPressure = aCursor.pressure();
+
+        if (mIsAdjustingRadius) {
+            mStatus.brush.setCenter(aCursor.worldPos());
+            return true;
+        }
 
         if (mStatus.state == State_Idle) {
             mStatus.brush.setCenter(aCursor.worldPos());

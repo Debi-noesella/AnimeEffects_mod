@@ -26,6 +26,8 @@ public:
     virtual bool setTarget(core::ObjectNode* aTarget);
 
     void updateParam(const FFDParam& aParam);
+    bool canAdjustBrushRadius() const;
+    void setBrushRadiusAdjustmentActive(bool aIsActive);
     virtual bool updateCursor(const core::CameraInfo& aCamera, const core::AbstractCursor& aCursor);
     virtual void updateEvent(EventType);
 

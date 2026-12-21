@@ -39,6 +39,7 @@ namespace tool {
     public:
         SliderItem(const QString& aLabel, const QPalette& aPalette, QWidget* aParent);
         void setAttribute(const util::Range& aRange, int aValue, int aPageStep, int aStep = 1);
+        void setValue(int aValue) { mSlider->setValue(aValue); }
         void connectOnChanged(const std::function<void(int)>& aValueChanged);
         void connectOnMoved(const std::function<void(int)>& aSliderMoved);
         int updateGeometry(const QPoint& aPos, int aWidth);

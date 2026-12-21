@@ -13,6 +13,7 @@ public:
         radius(100),
         pressure(0.5f),
         blur(0.0f),
+        radiusAmount(10),
         eraseHardness(1),
         eraseRadius(100),
         erasePressure(0.1f),
@@ -24,6 +25,7 @@ public:
     int radius; // 5~1000
     float pressure; // 0.0~1.0
     float blur; // 0.0~1.0
+    int radiusAmount; // 1~100, shared between deformer and eraser
 
     // eraser
     int eraseHardness; // 0, 1, 2

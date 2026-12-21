@@ -224,6 +224,8 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         MainMenuBar& menu = *mMainMenuBar;
         ViaPoint& via = mViaPoint;
 
+        disp.onFFDBrushRadiusAdjust.connect(&tool, &ToolWidget::adjustFFDBrushRadiusBySteps);
+
         driver.onVisualUpdated.connect(&disp, &MainDisplayWidget::onVisualUpdated);
         tool.onVisualUpdated.connect(&disp, &MainDisplayWidget::onVisualUpdated);
         prop.onVisualUpdated.connect(&disp, &MainDisplayWidget::onVisualUpdated);

@@ -15,6 +15,8 @@ namespace tool {
         mParam(),
         mTypeGroup(),
         mHardnessGroup(),
+        mRadiusAmountLabel(),
+        mRadiusAmount(),
         mRadius(),
         mPressure(),
         mBlur(),
@@ -54,6 +56,15 @@ namespace tool {
         );
         mHardnessGroup->connect([=](int aIndex) {
             this->mParam.hardness = aIndex;
+            this->onParamUpdated(false);
+        });
+
+        mRadiusAmountLabel = new QLabel(tr("Amount"), this);
+        mRadiusAmount = new QSpinBox(this);
+        mRadiusAmount->setRange(1, 100);
+        mRadiusAmount->setValue(mParam.radiusAmount);
+        mRadiusAmount->connect(mRadiusAmount, QOverload<int>::of(&QSpinBox::valueChanged), [=](int aValue) {
+            this->mParam.radiusAmount = aValue;
             this->onParamUpdated(false);
         });
 
@@ -118,6 +129,8 @@ namespace tool {
         const bool showEraser = (aType == ctrl::FFDParam::Type_Eraser);
 
         mHardnessGroup->setVisible(showPencil);
+        mRadiusAmountLabel->setVisible(showPencil || showEraser);
+        mRadiusAmount->setVisible(showPencil || showEraser);
         mRadius->setVisible(showPencil);
         mPressure->setVisible(showPencil);
         mBlur->setVisible(showPencil);
@@ -140,6 +153,9 @@ namespace tool {
         if (mParam.type == ctrl::FFDParam::Type_Pencil) {
             // hardness
             curPos.setY(mHardnessGroup->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
+            mRadiusAmountLabel->setGeometry(curPos.x(), curPos.y(), itemWidth - 76, 24);
+            mRadiusAmount->setGeometry(curPos.x() + itemWidth - 72, curPos.y(), 72, 24);
+            curPos.setY(curPos.y() + 29);
             // radius
             curPos.setY(mRadius->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
             // pressure
@@ -149,6 +165,9 @@ namespace tool {
         } else if (mParam.type == ctrl::FFDParam::Type_Eraser) {
             // erase hardness
             curPos.setY(mEraseHardnessGroup->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
+            mRadiusAmountLabel->setGeometry(curPos.x(), curPos.y(), itemWidth - 76, 24);
+            mRadiusAmount->setGeometry(curPos.x() + itemWidth - 72, curPos.y(), 72, 24);
+            curPos.setY(curPos.y() + 29);
             // eraseRadius
             curPos.setY(mEraseRadius->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
             // erasePressure
@@ -158,6 +177,17 @@ namespace tool {
         this->setGeometry(aPos.x(), aPos.y(), aWidth, curPos.y());
 
         return aPos.y() + curPos.y();
+    }
+
+    void FFDPanel::adjustBrushRadiusBySteps(int aSteps) {
+        if (aSteps == 0)
+            return;
+
+        if (mParam.type == ctrl::FFDParam::Type_Pencil) {
+            mRadius->setValue(mParam.radius + aSteps * mParam.radiusAmount);
+        } else if (mParam.type == ctrl::FFDParam::Type_Eraser) {
+            mEraseRadius->setValue(mParam.eraseRadius + aSteps * mParam.radiusAmount);
+        }
     }
 
 } // namespace tool

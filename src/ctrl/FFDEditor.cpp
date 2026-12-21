@@ -203,6 +203,16 @@ void FFDEditor::updateParam(const FFDParam& aParam) {
     }
 }
 
+bool FFDEditor::canAdjustBrushRadius() const {
+    return mCurrent && (mParam.type == FFDParam::Type_Pencil || mParam.type == FFDParam::Type_Eraser);
+}
+
+void FFDEditor::setBrushRadiusAdjustmentActive(bool aIsActive) {
+    if (mCurrent && canAdjustBrushRadius()) {
+        mCurrent->setRadiusAdjustmentActive(aIsActive);
+    }
+}
+
 bool FFDEditor::updateCursor(const CameraInfo& aCamera, const AbstractCursor& aCursor) {
     if (!mRootTarget)
         return false;

@@ -4,7 +4,9 @@
 #include <vector>
 #include <functional>
 #include <QGroupBox>
+#include <QLabel>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QSlider>
 #include <QButtonGroup>
 #include "util/Signaler.h"
@@ -23,6 +25,7 @@ namespace tool {
         int updateGeometry(const QPoint& aPos, int aWidth);
 
         const ctrl::FFDParam& param() const { return mParam; }
+        void adjustBrushRadiusBySteps(int aSteps);
 
         // boost like signals
         util::Signaler<void(bool)> onParamUpdated;
@@ -35,6 +38,8 @@ namespace tool {
         ctrl::FFDParam mParam;
         QScopedPointer<SingleOutItem> mTypeGroup;
         QScopedPointer<SingleOutItem> mHardnessGroup;
+        QLabel* mRadiusAmountLabel;
+        QSpinBox* mRadiusAmount;
         QScopedPointer<SliderItem> mRadius;
         QScopedPointer<SliderItem> mPressure;
         QScopedPointer<SliderItem> mBlur;

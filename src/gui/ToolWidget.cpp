@@ -97,6 +97,8 @@ void ToolWidget::setDriver(ctrl::Driver* aDriver) {
     }
 }
 
+void ToolWidget::adjustFFDBrushRadiusBySteps(int aSteps) { mFFDPanel->adjustBrushRadiusBySteps(aSteps); }
+
 void ToolWidget::createViewPanel() {
     if (mViewPanel)
         delete mViewPanel;

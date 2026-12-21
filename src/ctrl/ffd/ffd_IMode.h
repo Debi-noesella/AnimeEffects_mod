@@ -13,6 +13,7 @@ namespace ffd {
     public:
         virtual ~IMode() {}
         virtual void updateParam(const FFDParam&) {}
+        virtual void setRadiusAdjustmentActive(bool) {}
         virtual bool updateCursor(const core::CameraInfo&, const core::AbstractCursor&) = 0;
         virtual void renderQt(const core::RenderInfo&, QPainter&) = 0;
     };

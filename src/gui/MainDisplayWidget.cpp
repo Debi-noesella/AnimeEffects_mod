@@ -42,6 +42,9 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mMovingCanvasByTool(false),
     mMovingCanvasByKey(false),
     mMovingCanvasByMiddleMouseButton(false),
+    mIsAdjustingBrushRadius(false),
+    mIsSuppressingBrushStroke(false),
+    mBrushRadiusDragRemainder(0),
     mDevicePixelRatio(1.0) {
     this->setObjectName(QStringLiteral("MainDisplayWidget"));
     this->setMouseTracking(true);
@@ -360,7 +363,25 @@ void MainDisplayWidget::resizeGL(int w, int h) {
 void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
     if (mRenderInfo) {
         if (mAbstractCursor.setMouseMove(aEvent, mRenderInfo->camera)) {
-            updateCursor();
+            if (mIsAdjustingBrushRadius) {
+                const Qt::KeyboardModifiers modifiers = aEvent->modifiers();
+                if (mDriver && mDriver->canAdjustBrushRadius() &&
+                    modifiers.testFlag(Qt::ControlModifier) && modifiers.testFlag(Qt::ShiftModifier) &&
+                    (aEvent->buttons() & Qt::LeftButton)) {
+                    mBrushRadiusDragRemainder += qRound(mAbstractCursor.screenVel().x());
+                    const int steps = mBrushRadiusDragRemainder / 5;
+                    if (steps != 0) {
+                        mBrushRadiusDragRemainder -= steps * 5;
+                        onFFDBrushRadiusAdjust(steps);
+                    }
+                } else {
+                    mIsAdjustingBrushRadius = false;
+                }
+            }
+
+            if (!mIsSuppressingBrushStroke || mIsAdjustingBrushRadius) {
+                updateCursor();
+            }
             // if (!mUsingTablet) qDebug() << "move" << aEvent->pos();
         }
 
@@ -382,6 +403,14 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
 void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
     if (mRenderInfo) {
         if (mAbstractCursor.setMousePress(aEvent, mRenderInfo->camera)) {
+            if (aEvent->button() == Qt::LeftButton && aEvent->modifiers().testFlag(Qt::ControlModifier) &&
+                aEvent->modifiers().testFlag(Qt::ShiftModifier) && mDriver &&
+                mDriver->beginBrushRadiusAdjustment()) {
+                mIsAdjustingBrushRadius = true;
+                mIsSuppressingBrushStroke = true;
+                mBrushRadiusDragRemainder = 0;
+            }
+
             updateCursor();
             // if (!mUsingTablet) qDebug() << "press";
 
@@ -398,7 +427,9 @@ void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
 void MainDisplayWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
     if (mRenderInfo) {
         if (mAbstractCursor.setMouseRelease(aEvent, mRenderInfo->camera)) {
-            updateCursor();
+            if (!mIsSuppressingBrushStroke || mIsAdjustingBrushRadius) {
+                updateCursor();
+            }
             // if (!mUsingTablet) qDebug() << "release";
 
             if (aEvent->button() == Qt::MouseButton::MidButton) {
@@ -408,6 +439,15 @@ void MainDisplayWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
                 );
             }
         }
+    }
+
+    if (aEvent->button() == Qt::LeftButton && mIsSuppressingBrushStroke) {
+        if (mDriver) {
+            mDriver->endBrushRadiusAdjustment();
+        }
+        mIsAdjustingBrushRadius = false;
+        mIsSuppressingBrushStroke = false;
+        mBrushRadiusDragRemainder = 0;
     }
 }
 
@@ -446,6 +486,13 @@ void MainDisplayWidget::tabletEvent(QTabletEvent* aEvent) {
 void MainDisplayWidget::onVisualUpdated() { updateRender(); }
 
 void MainDisplayWidget::onToolChanged(ctrl::ToolType aType) {
+    if (mIsSuppressingBrushStroke) {
+        if (mDriver) {
+            mDriver->endBrushRadiusAdjustment();
+        }
+        mIsAdjustingBrushRadius = false;
+    }
+
     if (aType == ctrl::ToolType_Cursor) {
         this->setCursor(Qt::OpenHandCursor);
         mMovingCanvasByTool = true;

@@ -26,6 +26,9 @@ public:
     void setTarget(core::ObjectNode* aNode);
     core::ObjectNode* currentTarget() const { return mCurrentNode; }
     void setTool(ToolType aType);
+    bool canAdjustBrushRadius() const;
+    bool beginBrushRadiusAdjustment();
+    void endBrushRadiusAdjustment();
     bool updateCursor(const core::AbstractCursor& aCursor, const core::CameraInfo& aCamera);
     void updateFrame();
     void updateKey(core::TimeLineEvent& aEvent, bool aUndo);

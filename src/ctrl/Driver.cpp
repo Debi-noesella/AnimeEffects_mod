@@ -59,6 +59,25 @@ void Driver::setTool(ToolType aType) {
     setTarget(mCurrentNode);
 }
 
+bool Driver::canAdjustBrushRadius() const {
+    return mToolType == ToolType_FFD && mEditor &&
+        static_cast<FFDEditor*>(mEditor.data())->canAdjustBrushRadius();
+}
+
+bool Driver::beginBrushRadiusAdjustment() {
+    if (!canAdjustBrushRadius())
+        return false;
+
+    static_cast<FFDEditor*>(mEditor.data())->setBrushRadiusAdjustmentActive(true);
+    return true;
+}
+
+void Driver::endBrushRadiusAdjustment() {
+    if (mToolType == ToolType_FFD && mEditor) {
+        static_cast<FFDEditor*>(mEditor.data())->setBrushRadiusAdjustmentActive(false);
+    }
+}
+
 bool Driver::updateCursor(const core::AbstractCursor& aCursor, const core::CameraInfo& aCamera) {
     ScopeCounter counter(mOnUpdating);
 

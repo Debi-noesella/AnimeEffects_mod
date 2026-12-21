@@ -8,6 +8,7 @@
 #include <QReadWriteLock>
 #include <QtMath>
 #include "util/LinkPointer.h"
+#include "util/Signaler.h"
 #include "gl/Global.h"
 #include "gl/Root.h"
 #include "gl/VertexArrayObject.h"
@@ -53,6 +54,7 @@ public:
     void onFinalizeTool(ctrl::ToolType);
     void onViewSettingChanged(const MainViewSetting&);
     void onProjectAttributeUpdated();
+    util::Signaler<void(int)> onFFDBrushRadiusAdjust;
 
 private:
     class GLContextAccessor: public gl::ContextAccessor {
@@ -100,6 +102,9 @@ private:
     bool mMovingCanvasByTool;
     bool mMovingCanvasByKey;
     bool mMovingCanvasByMiddleMouseButton;
+    bool mIsAdjustingBrushRadius;
+    bool mIsSuppressingBrushStroke;
+    int mBrushRadiusDragRemainder;
     double mDevicePixelRatio;
 };
 

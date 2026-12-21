@@ -32,6 +32,7 @@ public:
     );
 
     void setDriver(ctrl::Driver* aDriver);
+    void adjustFFDBrushRadiusBySteps(int aSteps);
 
     util::Signaler<void()> onVisualUpdated;
     util::Signaler<void(ctrl::ToolType)> onToolChanged;
