@@ -4,6 +4,7 @@ on:
     branches:
       - mod-152
       - mod-152b
+      - mod-152c
   workflow_dispatch:
 
 jobs:
