@@ -319,9 +319,45 @@ void MainDisplayWidget::paintGL() {
 
         renderScene(mProject->currentTimeInfo(), *mFramebuffer, mViewSetting.showLayerMesh);
     } else {
-        clearFramebuffer(*mFramebuffer, false);
-        if (mProject && mDriver) {
-            renderScene(mProject->currentTimeInfo(), *mFramebuffer, mViewSetting.showLayerMesh);
+        mClippingFrame->clearTexture();
+        mClippingFrame->resetClippingId();
+        GL_CHECK_ERROR();
+
+        mDestinationTexturizer->clearTexture();
+        GL_CHECK_ERROR();
+
+        if (!mFramebuffer->bind()) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to bind framebuffer.", "");
+        }
+
+        gl::Util::setViewportAsActualPixels(deviceSize());
+        gl::Util::clearColorBuffer(0.25f, 0.25f, 0.25f, 1.0f);
+        gl::Util::resetRenderState();
+        GL_CHECK_ERROR();
+
+        if (mProject) {
+            XC_PTR_ASSERT(mRenderInfo);
+            mRenderInfo->time = mProject->currentTimeInfo();
+            mRenderInfo->framebuffer = mFramebuffer->handle();
+            mRenderInfo->dest = mFramebuffer->texture();
+            mRenderInfo->isGrid = false;
+            mRenderInfo->nonPosed = false;
+            mRenderInfo->clippingId = 0;
+            mRenderInfo->clippingFrame = mClippingFrame.data();
+            mRenderInfo->destTexturizer = mDestinationTexturizer.data();
+            XC_ASSERT(mRenderInfo->framebuffer != 0);
+            XC_ASSERT(mRenderInfo->dest != 0);
+        }
+
+        if (mDriver) {
+            XC_PTR_ASSERT(mRenderInfo);
+            auto gridTarget = mViewSetting.showLayerMesh ? mDriver->currentTarget() : nullptr;
+            mDriver->renderGL(*mRenderInfo, gridTarget);
+            GL_CHECK_ERROR();
+        }
+
+        if (!mFramebuffer->release()) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to unbind framebuffer.", "");
         }
     }
 
