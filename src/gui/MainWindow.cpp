@@ -205,7 +205,12 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         mViaPoint.setResourceDialog(mResourceDialog);
 
         mOnionSkinSetupDialog.reset(new OnionSkinSetupDialog(
-            mMainViewSetting.onionSkin, [this]() { mMainDisplay->onViewSettingChanged(mMainViewSetting); }, this
+            mMainViewSetting.onionSkin,
+            [this]() {
+                mMainDisplay->onViewSettingChanged(mMainViewSetting);
+                mTarget->timeLineWidget().setOnionSkinSettings(mMainViewSetting.onionSkin);
+            },
+            this
         ));
         mUndoRedoDialog = new UndoRedoDialog(*this, mGUIResources, this);
         connect(mUndoRedoDialog, &QDialog::finished, [=](int) {
@@ -677,6 +682,7 @@ void MainWindow::onOnionSkinToggled(bool aChecked) {
     mMainViewSetting.onionSkin.enabled = aChecked;
     mTarget->playBackWidget().setOnionSkinEnabled(aChecked);
     mMainMenuBar->setOnionSkinChecked(aChecked);
+    mTarget->timeLineWidget().setOnionSkinSettings(mMainViewSetting.onionSkin);
     mMainDisplay->onViewSettingChanged(mMainViewSetting);
 }
 

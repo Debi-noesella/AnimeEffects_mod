@@ -8,7 +8,10 @@
 #include "ctrl/TimeLineEditor.h"
 #include "gui/ViaPoint.h"
 #include "gui/GUIResources.h"
+#include "gui/MainViewSetting.h"
 #include "KeyCommandMap.h"
+
+class QPainter;
 
 namespace gui {
 
@@ -52,6 +55,7 @@ public:
 
     void setProject(core::Project* aProject);
     void setFrame(core::Frame aFrame);
+    void setOnionSkinSettings(const OnionSkinSettings& aSettings);
 
     void updateCamera(const core::CameraInfo& aCamera);
     void updateLines(QTreeWidgetItem* aTopNode);
@@ -91,6 +95,7 @@ public:
 
 private:
     void updateTimeCursorPos();
+    void drawOnionSkinMarkers(QPainter& aPainter) const;
     void updateSize();
     void updateLinesRecursive(QTreeWidgetItem* aItem);
     virtual void paintEvent(QPaintEvent* aEvent);
@@ -130,6 +135,7 @@ private:
     bool mOnPasting;
 
     theme::TimeLine mTimelineTheme;
+    OnionSkinSettings mOnionSkinSettings;
 };
 
 } // namespace gui

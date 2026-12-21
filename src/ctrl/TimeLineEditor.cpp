@@ -740,6 +740,8 @@ void TimeLineEditor::setFrame(core::Frame aFrame) { mTimeCurrent.setFrame(mTimeS
 
 core::Frame TimeLineEditor::currentFrame() const { return mTimeCurrent.frame(); }
 
+int TimeLineEditor::frameToPixel(int aFrame) const { return kTimeLineMargin + mTimeScale.pixelWidth(aFrame); }
+
 QSize TimeLineEditor::modelSpaceSize() const {
     int height = kHeaderHeight;
 

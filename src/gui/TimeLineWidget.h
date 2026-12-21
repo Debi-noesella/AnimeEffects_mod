@@ -33,6 +33,7 @@ public:
     void setPlayBackActivity(bool aIsActive);
     void setPlayBackLoop(bool aDoesLoop);
     void setFrame(core::Frame aFrame);
+    void setOnionSkinSettings(const OnionSkinSettings& aSettings);
     core::Frame currentFrame() const;
     void stepFrame(bool aForward);
     void zoom(bool aZoomIn);

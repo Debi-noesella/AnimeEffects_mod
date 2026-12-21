@@ -327,8 +327,13 @@ void MainDisplayWidget::paintGL() {
         const auto currentTime = mProject->currentTimeInfo();
         const int currentFrame = currentTime.frame.get();
         const auto& settings = mViewSetting.onionSkin;
-        const int previousCount = qBound(0, settings.previousFrameCount, OnionSkinSettings::kMaxFramesPerSide);
-        const int nextCount = qBound(0, settings.nextFrameCount, OnionSkinSettings::kMaxFramesPerSide);
+        const int frameCount = qMax(1, currentTime.frameMax + 1);
+        const int previousCount = qMin(
+            qBound(0, settings.previousFrameCount, OnionSkinSettings::kMaxFramesPerSide), qMax(0, frameCount - 1)
+        );
+        const int nextCount = qMin(
+            qBound(0, settings.nextFrameCount, OnionSkinSettings::kMaxFramesPerSide), qMax(0, frameCount - 1)
+        );
 
         clearFramebuffer(*mCurrentFrameFramebuffer, true);
         renderScene(currentTime, *mCurrentFrameFramebuffer, mViewSetting.showLayerMesh);
@@ -337,8 +342,8 @@ void MainDisplayWidget::paintGL() {
         QOpenGLFramebufferObject* destinationFramebuffer = mFramebuffer.data();
         QOpenGLFramebufferObject* targetFramebuffer = mCurrentFrameFramebuffer.data();
         for (int distance = qMax(previousCount, nextCount); distance > 0; --distance) {
-            const int previousFrame = currentFrame - distance;
-            if (distance <= previousCount && previousFrame >= 0) {
+            const int previousFrame = (currentFrame - distance + frameCount) % frameCount;
+            if (distance <= previousCount) {
                 auto time = currentTime;
                 time.frame.set(previousFrame);
                 clearFramebuffer(*mOnionFramebuffer, true);
@@ -350,8 +355,8 @@ void MainDisplayWidget::paintGL() {
                 std::swap(destinationFramebuffer, targetFramebuffer);
             }
 
-            const int nextFrame = currentFrame + distance;
-            if (distance <= nextCount && nextFrame <= currentTime.frameMax) {
+            const int nextFrame = (currentFrame + distance) % frameCount;
+            if (distance <= nextCount) {
                 auto time = currentTime;
                 time.frame.set(nextFrame);
                 clearFramebuffer(*mOnionFramebuffer, true);

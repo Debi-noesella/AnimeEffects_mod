@@ -45,6 +45,7 @@ public:
 
     core::Frame currentFrame() const;
     int maxFrame() const { return mTimeMax; }
+    int frameToPixel(int aFrame) const;
     QSize modelSpaceSize() const;
     QPoint currentTimeCursorPos() const;
     bool checkContactWithKeyFocus(core::TimeLineEvent& aEvent, const QPoint& aPos);

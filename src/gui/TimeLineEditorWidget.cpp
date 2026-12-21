@@ -10,6 +10,8 @@
 #include <QJsonObject>
 #include <QClipboard>
 #include <QMimeData>
+#include <QPainter>
+#include <QPolygonF>
 
 namespace gui {
 //-------------------------------------------------------------------------------------------------
@@ -204,6 +206,12 @@ void TimeLineEditorWidget::setFrame(core::Frame aFrame) {
 
     // particial rendering
     updateTimeCursorPos();
+    update();
+}
+
+void TimeLineEditorWidget::setOnionSkinSettings(const OnionSkinSettings& aSettings) {
+    mOnionSkinSettings = aSettings;
+    update();
 }
 
 core::Frame TimeLineEditorWidget::currentFrame() const { return mEditor->currentFrame(); }
@@ -321,8 +329,52 @@ void TimeLineEditorWidget::paintEvent(QPaintEvent* aEvent) {
     painter.begin(this);
     if (mCamera) {
         mEditor->render(painter, *mCamera, mTimelineTheme, aEvent->rect());
+        drawOnionSkinMarkers(painter);
     }
     painter.end();
+}
+
+void TimeLineEditorWidget::drawOnionSkinMarkers(QPainter& aPainter) const {
+    if (!mOnionSkinSettings.enabled || !mProject)
+        return;
+
+    const int frameCount = mEditor->maxFrame() + 1;
+    if (frameCount <= 1)
+        return;
+
+    const int currentFrame = mEditor->currentFrame().get();
+    const int previousCount = qMin(
+        qBound(0, mOnionSkinSettings.previousFrameCount, OnionSkinSettings::kMaxFramesPerSide), frameCount - 1
+    );
+    const int nextCount = qMin(
+        qBound(0, mOnionSkinSettings.nextFrameCount, OnionSkinSettings::kMaxFramesPerSide), frameCount - 1
+    );
+    const qreal cursorX = mEditor->frameToPixel(currentFrame);
+    const auto drawMarker = [&aPainter, this, cursorX](int aFrame, const QColor& aColor) {
+        const qreal x = mEditor->frameToPixel(aFrame);
+        const qreal y =
+            mEditor->currentTimeCursorPos().y() - static_cast<int>(mCamera->leftTopPos().y());
+        QPolygonF markerPolygon;
+        if (x < cursorX) {
+            markerPolygon << QPointF(x - 5, y - 5) << QPointF(x + 1, y - 5) << QPointF(x + 5, y)
+                          << QPointF(x + 1, y + 5) << QPointF(x - 5, y + 5);
+        } else {
+            markerPolygon << QPointF(x + 5, y - 5) << QPointF(x - 1, y - 5) << QPointF(x - 5, y)
+                          << QPointF(x - 1, y + 5) << QPointF(x + 5, y + 5);
+        }
+        aPainter.setPen(QPen(aColor.darker(150), 1));
+        aPainter.setBrush(aColor);
+        aPainter.drawPolygon(markerPolygon);
+    };
+
+    for (int distance = previousCount; distance > 0; --distance) {
+        const int frame = (currentFrame - distance + frameCount) % frameCount;
+        drawMarker(frame, mOnionSkinSettings.previousTint);
+    }
+    for (int distance = nextCount; distance > 0; --distance) {
+        const int frame = (currentFrame + distance) % frameCount;
+        drawMarker(frame, mOnionSkinSettings.nextTint);
+    }
 }
 
 void TimeLineEditorWidget::onTimeLineModified(core::TimeLineEvent&, bool) {

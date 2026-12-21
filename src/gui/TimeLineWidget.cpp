@@ -65,6 +65,10 @@ void TimeLineWidget::setFrame(core::Frame aFrame) {
     onFrameUpdated();
 }
 
+void TimeLineWidget::setOnionSkinSettings(const OnionSkinSettings& aSettings) {
+    mInner->setOnionSkinSettings(aSettings);
+}
+
 core::Frame TimeLineWidget::currentFrame() const { return mInner->currentFrame(); }
 
 void TimeLineWidget::stepFrame(bool aForward) {
