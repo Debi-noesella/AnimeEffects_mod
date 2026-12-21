@@ -29,6 +29,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mDefaultVAO(),
     mFramebuffer(),
     mOnionFramebuffer(),
+    mCurrentFrameFramebuffer(),
     mOnionSkinShader(),
     mClippingFrame(),
     mDestinationTexturizer(),
@@ -132,6 +133,7 @@ MainDisplayWidget::~MainDisplayWidget() {
     mDestinationTexturizer.reset();
     mClippingFrame.reset();
     mOnionFramebuffer.reset();
+    mCurrentFrameFramebuffer.reset();
     mFramebuffer.reset();
     mDefaultVAO.reset();
 
@@ -317,7 +319,10 @@ void MainDisplayWidget::paintGL() {
             }
         }
 
-        renderScene(mProject->currentTimeInfo(), *mFramebuffer, mViewSetting.showLayerMesh);
+        ensureCurrentFrameFramebuffer();
+        clearFramebuffer(*mCurrentFrameFramebuffer, true);
+        renderScene(currentTime, *mCurrentFrameFramebuffer, mViewSetting.showLayerMesh);
+        drawOnionSkinTexture(mCurrentFrameFramebuffer->texture(), Qt::white, 1.0f);
     } else {
         mClippingFrame->clearTexture();
         mClippingFrame->resetClippingId();
@@ -454,7 +459,7 @@ void MainDisplayWidget::drawOnionSkinTexture(GLuint aTexture, const QColor& aTin
 
     auto& ggl = gl::Global::functions();
     ggl.glEnable(GL_BLEND);
-    ggl.glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    ggl.glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     ggl.glActiveTexture(GL_TEXTURE0);
     ggl.glBindTexture(GL_TEXTURE_2D, aTexture);
     mOnionSkinShader->bind();
@@ -479,6 +484,16 @@ void MainDisplayWidget::ensureOnionFramebuffer() {
         mOnionFramebuffer.reset(new QOpenGLFramebufferObject(size));
         if (!mOnionFramebuffer->isValid()) {
             XC_FATAL_ERROR("OpenGL Error", "Failed to create onionskin framebuffer.", "");
+        }
+    }
+}
+
+void MainDisplayWidget::ensureCurrentFrameFramebuffer() {
+    const QSize size = deviceSize();
+    if (!mCurrentFrameFramebuffer || mCurrentFrameFramebuffer->size() != size) {
+        mCurrentFrameFramebuffer.reset(new QOpenGLFramebufferObject(size));
+        if (!mCurrentFrameFramebuffer->isValid()) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to create current-frame framebuffer.", "");
         }
     }
 }

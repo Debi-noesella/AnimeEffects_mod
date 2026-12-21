@@ -84,6 +84,7 @@ private:
     void renderScene(const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh);
     void drawOnionSkinTexture(GLuint aTexture, const QColor& aTint, float aOpacity);
     void ensureOnionFramebuffer();
+    void ensureCurrentFrameFramebuffer();
     QSize deviceSize() const { return this->size() * mDevicePixelRatio; }
 
     ViaPoint& mViaPoint;
@@ -94,6 +95,7 @@ private:
     QScopedPointer<gl::VertexArrayObject> mDefaultVAO;
     QScopedPointer<QOpenGLFramebufferObject> mFramebuffer;
     QScopedPointer<QOpenGLFramebufferObject> mOnionFramebuffer;
+    QScopedPointer<QOpenGLFramebufferObject> mCurrentFrameFramebuffer;
     QScopedPointer<gl::EasyShaderProgram> mOnionSkinShader;
     QScopedPointer<core::ClippingFrame> mClippingFrame;
     QScopedPointer<core::DestinationTexturizer> mDestinationTexturizer;
