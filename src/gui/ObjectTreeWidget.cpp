@@ -4,13 +4,24 @@
 #include <QDragMoveEvent>
 #include <QModelIndexList>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QPushButton>
+#include <QSet>
 #include <QStyle>
 #include <QProxyStyle>
+#include <QVBoxLayout>
+#include <algorithm>
+#include <fstream>
 #include <set>
 #include <utility>
 #include <vector>
 #include "ctrl/Exporter.h"
 #include "ctrl/TimeLineEditor.h"
+#include "ctrl/TimeLineUtil.h"
 #include "qmessagebox.h"
 #include "util/TreeUtil.h"
 #include "util/LinkPointer.h"
@@ -18,6 +29,11 @@
 #include "cmnd/BasicCommands.h"
 #include "core/LayerNode.h"
 #include "core/FolderNode.h"
+#include "core/ImageKey.h"
+#include "img/BlendMode.h"
+#include "img/PSDReader.h"
+#include "img/Util.h"
+#include "img/ResourceNode.h"
 #include "ctrl/TimeLineRow.h"
 #include "ctrl/CmndName.h"
 #include "gui/ObjectTreeWidget.h"
@@ -36,6 +52,64 @@ namespace {
 static const int kTopItemSize = 22;
 static const int kItemSize = ctrl::TimeLineRow::kHeight;
 static const int kItemSizeInc = ctrl::TimeLineRow::kIncrease;
+
+class PSDSequenceOrderDialog: public QDialog {
+public:
+    PSDSequenceOrderDialog(int aLayerCount, QWidget* aParent): QDialog(aParent), mOrder() {
+        setWindowTitle(tr("Import sequence from PSD"));
+        setWindowFlag(Qt::Tool, true);
+
+        auto layout = new QVBoxLayout(this);
+        layout->addWidget(new QLabel(tr("Import %1 layers as sequence from:").arg(aLayerCount), this));
+
+        mOrder = new QComboBox(this);
+        mOrder->addItem(tr("top to bottom"));
+        mOrder->addItem(tr("bottom to top"));
+        layout->addWidget(mOrder);
+
+        auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+        buttons->button(QDialogButtonBox::Ok)->setText(tr("Aceptar"));
+        buttons->button(QDialogButtonBox::Cancel)->setText(tr("Cancelar"));
+        connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+        layout->addWidget(buttons);
+    }
+
+    bool isTopToBottom() const { return mOrder->currentIndex() == 0; }
+
+private:
+    QComboBox* mOrder;
+};
+
+struct PSDSequenceLayer {
+    PSDSequenceLayer(img::PSDFormat::Layer* aLayer, const QString& aName): layer(aLayer), name(aName) {}
+    img::PSDFormat::Layer* layer;
+    QString name;
+};
+
+std::vector<PSDSequenceLayer> collectVisiblePSDSequenceLayers(img::PSDFormat& aFormat) {
+    std::vector<PSDSequenceLayer> result;
+    std::vector<bool> folderVisibility(1, true);
+    img::Util::TextFilter textFilter(aFormat);
+
+    auto& layers = aFormat.layerAndMaskInfo().layers;
+    // PSD layer records are stored in reverse display order.
+    for (auto iterator = layers.rbegin(); iterator != layers.rend(); ++iterator) {
+        auto& layerPtr = *iterator;
+        img::PSDFormat::Layer& layer = *layerPtr;
+        if (layer.entryType == img::PSDFormat::LayerEntryType_Layer) {
+            if (folderVisibility.back() && layer.isVisible()) {
+                result.push_back(PSDSequenceLayer(&layer, textFilter.get(layer.name)));
+            }
+        } else if (layer.entryType == img::PSDFormat::LayerEntryType_Bounding) {
+            if (folderVisibility.size() > 1)
+                folderVisibility.pop_back();
+        } else {
+            folderVisibility.push_back(folderVisibility.back() && layer.isVisible());
+        }
+    }
+    return result;
+}
 
 class VisibilityRestore {
 public:
@@ -140,6 +214,7 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
     mRenameAction(),
     mObjectAction(),
     mFolderAction(),
+    mImportPSDSequenceAction(),
     mExportCurrentFrameAction(),
     mDeleteAction() {
     this->setObjectName("objectTree");
@@ -186,6 +261,11 @@ ObjectTreeWidget::ObjectTreeWidget(ViaPoint& aViaPoint, GUIResources& aResources
 
         mFolderAction = new QAction(tr("Create folder"), this);
         mFolderAction->connect(mFolderAction, &QAction::triggered, this, &ObjectTreeWidget::onFolderActionTriggered);
+
+        mImportPSDSequenceAction = new QAction(tr("Import sequence from PSD"), this);
+        mImportPSDSequenceAction->connect(
+            mImportPSDSequenceAction, &QAction::triggered, this, &ObjectTreeWidget::onImportPSDSequenceTriggered
+        );
 
         mExportCurrentFrameAction = new QAction(tr("Export current frame"), this);
         mExportCurrentFrameAction->connect(
@@ -501,6 +581,7 @@ void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
         {
             if (objItem && objItem->node().parent()) {
                 menu.addSeparator();
+                menu.addAction(mImportPSDSequenceAction);
                 menu.addAction(mExportCurrentFrameAction);
                 menu.addSeparator();
                 menu.addAction(mPasteAction);
@@ -510,6 +591,184 @@ void ObjectTreeWidget::onContextMenuRequested(const QPoint& aPos) {
         }
 
         menu.exec(this->mapToGlobal(aPos));
+    }
+}
+
+void ObjectTreeWidget::onImportPSDSequenceTriggered(bool) {
+    obj::Item* item = obj::Item::cast(mActionItem);
+    if (!mProject || !item || item->isTopNode())
+        return;
+
+    const QString filePath = QFileDialog::getOpenFileName(
+        this, tr("Import sequence from PSD"), QString(), tr("Photoshop files (*.psd)")
+    );
+    if (filePath.isEmpty())
+        return;
+
+    std::ifstream file(filePath.toLocal8Bit(), std::ios::binary);
+    if (file.fail()) {
+        QMessageBox::warning(this, tr("PSD file error"), tr("The selected PSD file could not be opened."));
+        return;
+    }
+
+    img::PSDReader reader(file);
+    if (reader.resultCode() != img::PSDReader::ResultCode_Success) {
+        const QString message = QString::fromStdString(reader.resultMessage());
+        QMessageBox::warning(this, tr("PSD parse error"), message);
+        return;
+    }
+    file.close();
+
+    std::unique_ptr<img::PSDFormat>& format = reader.format();
+    if (format->header().mode != img::PSDFormat::ColorMode_RGB || format->header().depth != 8) {
+        QMessageBox::warning(
+            this, tr("Unsupported PSD format"), tr("Only 8-bit RGB PSD files can be imported as image sequences.")
+        );
+        return;
+    }
+
+    std::vector<PSDSequenceLayer> layers = collectVisiblePSDSequenceLayers(*format);
+    if (layers.empty()) {
+        QMessageBox::information(this, tr("Import sequence from PSD"), tr("No visible raster layers were found."));
+        return;
+    }
+
+    PSDSequenceOrderDialog dialog(static_cast<int>(layers.size()), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    if (!dialog.isTopToBottom())
+        std::reverse(layers.begin(), layers.end());
+
+    core::ObjectNode& contextNode = item->node();
+    core::ObjectNode* parent = contextNode.parent();
+    if (!parent || !parent->canHoldChild())
+        return;
+
+    QTreeWidgetItem* parentItem = mActionItem->parent();
+    if (!parentItem)
+        return;
+    const int itemIndex = parentItem->indexOfChild(item);
+    const int nodeIndex = parent->children().indexOf(&contextNode);
+    if (itemIndex < 0 || nodeIndex < 0)
+        return;
+
+    const QString baseName = QFileInfo(filePath).completeBaseName().isEmpty()
+        ? tr("PSD Sequence")
+        : QFileInfo(filePath).completeBaseName();
+    auto* topNode = mProject->objectTree().topNode();
+    QSet<QString> existingNames;
+    if (topNode) {
+        existingNames.insert(topNode->name());
+        core::ObjectNode::Iterator iterator(topNode);
+        while (iterator.hasNext()) {
+            existingNames.insert(iterator.next()->name());
+        }
+    }
+    QString layerName = baseName;
+    int suffix = 1;
+    while (existingNames.contains(layerName))
+        layerName = baseName + QString::number(suffix++);
+
+    auto resourceTree = new img::ResourceNode("topnode");
+    std::vector<img::ResourceNode*> resources;
+    std::vector<QRect> imageRects;
+    resources.reserve(layers.size());
+    imageRects.reserve(layers.size());
+    const img::PSDFormat::Header& header = format->header();
+    for (const PSDSequenceLayer& source : layers) {
+        auto image = img::Util::createTextureImage(header, *source.layer);
+        for (size_t alphaIndex = 3; alphaIndex < image.first.size; alphaIndex += 4) {
+            image.first.data[alphaIndex] =
+                static_cast<uint8>((image.first.data[alphaIndex] * source.layer->opacity) / 255);
+        }
+        auto resource = new img::ResourceNode(source.name);
+        resource->data().setPos(image.second.topLeft());
+        resource->data().setIsLayer(true);
+        resource->data().grabImage(image.first, image.second.size(), img::Format_RGBA8);
+        resourceTree->children().pushBack(resource);
+        resources.push_back(resource);
+        imageRects.push_back(image.second);
+    }
+    mProject->resourceHolder().pushImageTree(*resourceTree, filePath);
+
+    const QSize canvasSize(static_cast<int>(header.width), static_cast<int>(header.height));
+    const int startFrame = mProject->currentTimeInfo().frame.get();
+    const int newMaxFrame = std::max(mProject->attribute().maxFrame(), startFrame + static_cast<int>(layers.size()) - 1);
+    const int oldMaxFrame = mProject->attribute().maxFrame();
+    const float depth = contextNode.initialDepth() + 1.0f;
+    const QVector2D parentOffset = parent->parent() && parent->initialRect().isValid()
+        ? QVector2D(parent->initialRect().center())
+        : QVector2D();
+    const QVector2D layerPosition = QVector2D(canvasSize.width() * 0.5f, canvasSize.height() * 0.5f) - parentOffset;
+
+    auto newLayer = new core::LayerNode(layerName, mProject->objectTree().shaderHolder());
+    newLayer->setVisibility(true);
+    newLayer->setInitialRect(QRect(QPoint(), canvasSize));
+    newLayer->setDefaultPosture(layerPosition);
+    newLayer->setDefaultDepth(depth);
+    newLayer->setDefaultOpacity(1.0f);
+
+    auto& shaderHolder = mProject->objectTree().shaderHolder();
+    shaderHolder.reserveShaders(img::BlendMode_Normal);
+    shaderHolder.reserveHSVShaders();
+    shaderHolder.reserveGridShader();
+    shaderHolder.reserveClipperShaders();
+
+    const auto setImageOffset = [&](core::ImageKey* aKey, int aIndex) {
+        aKey->setImageOffset(
+            QVector2D(imageRects[aIndex].topLeft()) -
+            QVector2D(canvasSize.width() * 0.5f, canvasSize.height() * 0.5f)
+        );
+    };
+    {
+        cmnd::ScopedMacro macro(mProject->commandStack(), tr("Import PSD sequence"));
+        auto treeNotifier = new core::ObjectTreeNotifier(*mProject);
+        treeNotifier->event().setType(core::ObjectTreeEvent::Type_Add);
+        treeNotifier->event().pushTarget(parent, *newLayer);
+        macro.grabListener(treeNotifier);
+        macro.grabListener(new obj::RestructureNotifier(*this));
+
+        mProject->commandStack().push(new cmnd::GrabNewObject<core::LayerNode>(newLayer));
+        mProject->commandStack().push(
+            new cmnd::InsertTree<core::ObjectNode>(&(parent->children()), nodeIndex, newLayer)
+        );
+
+        auto itemPtr = createFileItem(*newLayer);
+        mProject->commandStack().push(new cmnd::GrabNewObject<obj::Item>(itemPtr));
+        mProject->commandStack().push(new obj::InsertItem(*parentItem, itemIndex, *itemPtr));
+
+        auto timeLineNotifier = new ctrl::TimeLineUtil::Notifier(*mProject);
+        timeLineNotifier->event().setType(core::TimeLineEvent::Type_PushKey);
+        for (size_t i = 0; i < resources.size(); ++i) {
+            const int frame = startFrame + static_cast<int>(i);
+            auto imageKey = new core::ImageKey();
+            imageKey->setImage(resources[i]->handle());
+            imageKey->resetGridMesh();
+            setImageOffset(imageKey, static_cast<int>(i));
+            mProject->commandStack().push(new cmnd::GrabNewObject<core::ImageKey>(imageKey));
+            mProject->commandStack().push(
+                newLayer->timeLine()->createPusher(core::TimeKeyType_Image, frame, imageKey)
+            );
+            timeLineNotifier->event().pushTarget(*newLayer, core::TimeKeyType_Image, frame);
+        }
+        macro.grabListener(timeLineNotifier);
+
+        if (newMaxFrame != oldMaxFrame) {
+            core::Project* project = mProject.get();
+            mProject->commandStack().push(new cmnd::Delegatable(
+                [=]() {
+                    project->attribute().setMaxFrame(newMaxFrame);
+                    auto event = core::ProjectEvent::maxFrameChangeEvent(*project);
+                    project->onProjectAttributeModified(event, false);
+                },
+                [=]() {
+                    project->attribute().setMaxFrame(oldMaxFrame);
+                    auto event = core::ProjectEvent::maxFrameChangeEvent(*project);
+                    project->onProjectAttributeModified(event, true);
+                }
+            ));
+        }
     }
 }
 

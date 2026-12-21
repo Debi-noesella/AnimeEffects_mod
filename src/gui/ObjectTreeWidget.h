@@ -85,6 +85,7 @@ private:
     void onPasteActionTriggered(bool aIsTriggered);
     void onObjectActionTriggered(bool aIsTriggered);
     void onFolderActionTriggered(bool aIsTriggered);
+    void onImportPSDSequenceTriggered(bool aIsTriggered);
     void onExportCurrentFrameTriggered(bool aIsTriggered);
     void onDeleteActionTriggered(bool aIsTriggered);
     void onThemeUpdated(theme::Theme&);
@@ -109,6 +110,7 @@ private:
     QAction* mPasteAction;
     QAction* mObjectAction;
     QAction* mFolderAction;
+    QAction* mImportPSDSequenceAction;
     QAction* mExportCurrentFrameAction;
     QAction* mDeleteAction;
 };
