@@ -37,6 +37,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
     mGUIResources(aResources),
     mViaPoint(this),
     mMainMenuBar(),
+    mOnionSkinSetupDialog(),
     mMainDisplay(),
     mProjectTabBar(),
     mTarget(),
@@ -203,6 +204,9 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         mResourceDialog = new ResourceDialog(mViaPoint, false, this);
         mViaPoint.setResourceDialog(mResourceDialog);
 
+        mOnionSkinSetupDialog.reset(new OnionSkinSetupDialog(
+            mMainViewSetting.onionSkin, [this]() { mMainDisplay->onViewSettingChanged(mMainViewSetting); }, this
+        ));
         mUndoRedoDialog = new UndoRedoDialog(*this, mGUIResources, this);
         connect(mUndoRedoDialog, &QDialog::finished, [=](int) {
             mMainMenuBar->setShowUndoRedoWindow(false);
@@ -218,6 +222,9 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         DriverHolder& driver = *mDriverHolder;
         MainDisplayWidget& disp = *mMainDisplay;
         PropertyWidget& prop = *mProperty;
+
+        mTarget->playBackWidget().onOnionSkinToggled.connect(this, &MainWindow::onOnionSkinToggled);
+        mTarget->playBackWidget().onOnionSkinSetupRequested.connect(this, &MainWindow::onOnionSkinSetupRequested);
         ToolWidget& tool = *mTool;
         ObjectTreeWidget& objTree = mTarget->objectTreeWidget();
         TimeLineWidget& timeLine = mTarget->timeLineWidget();
@@ -668,7 +675,15 @@ void MainWindow::onUndoRedoWindowToggled(bool aChecked) { mUndoRedoDialog->setVi
 
 void MainWindow::onOnionSkinToggled(bool aChecked) {
     mMainViewSetting.onionSkin.enabled = aChecked;
+    mTarget->playBackWidget().setOnionSkinEnabled(aChecked);
+    mMainMenuBar->setOnionSkinChecked(aChecked);
     mMainDisplay->onViewSettingChanged(mMainViewSetting);
+}
+
+void MainWindow::onOnionSkinSetupRequested() {
+    mOnionSkinSetupDialog->show();
+    mOnionSkinSetupDialog->raise();
+    mOnionSkinSetupDialog->activateWindow();
 }
 
 void MainWindow::onDisplacementTriggered(int frameDisplacement) {

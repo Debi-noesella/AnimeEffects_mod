@@ -50,6 +50,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
     mProjectActions(),
     mShowResourceWindow(),
     mShowUndoRedoWindow(),
+    mOnionSkinAction(),
     mVideoFormats(),
     mGUIResources(aGUIResources) {
     // load the list of video formats from a setting file.
@@ -259,6 +260,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
 
         auto onionSkin = new QAction(tr("Onionskin"), this);
         onionSkin->setCheckable(true);
+        mOnionSkinAction = onionSkin;
         connect(onionSkin, &QAction::toggled, mainWindow, &MainWindow::onOnionSkinToggled);
         windowMenu->addAction(onionSkin);
     }
@@ -403,6 +405,11 @@ void MainMenuBar::setProject(core::Project* aProject) {
 void MainMenuBar::setShowResourceWindow(bool aShow) const { mShowResourceWindow->setChecked(aShow); }
 
 void MainMenuBar::setShowUndoRedoWindow(bool aShow) const { mShowUndoRedoWindow->setChecked(aShow); }
+
+void MainMenuBar::setOnionSkinChecked(bool aChecked) {
+    const QSignalBlocker blocker(mOnionSkinAction);
+    mOnionSkinAction->setChecked(aChecked);
+}
 
 void MainMenuBar::loadVideoFormats() {
     using util::TextUtil;

@@ -2,6 +2,7 @@
 #define GUI_MAINMENUBAR_H
 
 #include <QCheckBox>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include "core/Project.h"
 #include "ctrl/VideoFormat.h"
@@ -25,6 +26,7 @@ public:
     void setProject(core::Project* aProject);
     void setShowResourceWindow(bool aShow) const;
     void setShowUndoRedoWindow(bool aShow) const;
+    void setOnionSkinChecked(bool aChecked);
     QStringList recentfiles;
 
 public:
@@ -46,6 +48,7 @@ private:
     QVector<QAction*> mProjectActions;
     QAction* mShowResourceWindow;
     QAction* mShowUndoRedoWindow;
+    QAction* mOnionSkinAction;
     QList<ctrl::VideoFormat> mVideoFormats;
     GUIResources& mGUIResources;
 };

@@ -1,0 +1,75 @@
+#include "gui/OnionSkinSetupDialog.h"
+
+#include <QColorDialog>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QPushButton>
+#include <QSpinBox>
+
+namespace gui {
+
+OnionSkinSetupDialog::OnionSkinSetupDialog(
+    OnionSkinSettings& aSettings, const std::function<void()>& aOnChanged, QWidget* aParent
+):
+    QDialog(aParent, Qt::WindowTitleHint | Qt::WindowSystemMenuHint | Qt::WindowCloseButtonHint),
+    mSettings(aSettings),
+    mOnChanged(aOnChanged),
+    mPreviousTintButton(new QPushButton(this)),
+    mNextTintButton(new QPushButton(this)),
+    mOpacityBox(new QSpinBox(this)),
+    mBlendModeBox(new QComboBox(this)) {
+    setWindowTitle(tr("Onioskin Setup"));
+    setModal(false);
+
+    auto layout = new QFormLayout(this);
+    mPreviousTintButton->setFixedSize(48, 24);
+    mNextTintButton->setFixedSize(48, 24);
+    updateTintButton(mPreviousTintButton, mSettings.previousTint);
+    updateTintButton(mNextTintButton, mSettings.nextTint);
+
+    connect(mPreviousTintButton, &QPushButton::clicked, this, [this]() { chooseTint(true); });
+    connect(mNextTintButton, &QPushButton::clicked, this, [this]() { chooseTint(false); });
+    layout->addRow(tr("Previous"), mPreviousTintButton);
+    layout->addRow(tr("Next"), mNextTintButton);
+
+    mOpacityBox->setRange(0, 100);
+    mOpacityBox->setSuffix("%");
+    mOpacityBox->setValue(qRound(mSettings.initialOpacity * 100.0f));
+    connect(mOpacityBox, static_cast<void (QSpinBox::*)(int)>(&QSpinBox::valueChanged), this, [this](int aValue) {
+        mSettings.initialOpacity = aValue / 100.0f;
+        mOnChanged();
+    });
+    layout->addRow(tr("Opacity"), mOpacityBox);
+
+    mBlendModeBox->addItem(tr("Normal"), static_cast<int>(OnionSkinBlendMode::Normal));
+    mBlendModeBox->addItem(tr("Multiply"), static_cast<int>(OnionSkinBlendMode::Multiply));
+    mBlendModeBox->addItem(tr("Difference"), static_cast<int>(OnionSkinBlendMode::Difference));
+    mBlendModeBox->setCurrentIndex(mBlendModeBox->findData(static_cast<int>(mSettings.blendMode)));
+    connect(
+        mBlendModeBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this,
+        [this](int aIndex) {
+            mSettings.blendMode = static_cast<OnionSkinBlendMode>(mBlendModeBox->itemData(aIndex).toInt());
+            mOnChanged();
+        }
+    );
+    layout->addRow(tr("Modo"), mBlendModeBox);
+    adjustSize();
+    setFixedSize(size());
+}
+
+void OnionSkinSetupDialog::chooseTint(bool aPrevious) {
+    QColor& tint = aPrevious ? mSettings.previousTint : mSettings.nextTint;
+    const QColor color = QColorDialog::getColor(tint, this, aPrevious ? tr("Previous tint") : tr("Next tint"));
+    if (!color.isValid())
+        return;
+
+    tint = color;
+    updateTintButton(aPrevious ? mPreviousTintButton : mNextTintButton, tint);
+    mOnChanged();
+}
+
+void OnionSkinSetupDialog::updateTintButton(QPushButton* aButton, const QColor& aColor) {
+    aButton->setStyleSheet(QString("QPushButton { background-color: %1; }").arg(aColor.name()));
+}
+
+} // namespace gui

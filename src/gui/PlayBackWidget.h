@@ -6,6 +6,7 @@
 #include <QWidget>
 #include <QPushButton>
 #include "gui/GUIResources.h"
+#include "util/Signaler.h"
 
 namespace gui {
 
@@ -34,6 +35,10 @@ public:
     void PlayPause();
     int constantWidth() const;
     void pushPauseButton();
+    void setOnionSkinEnabled(bool aEnabled);
+
+    util::Signaler<void(bool)> onOnionSkinToggled;
+    util::Signaler<void()> onOnionSkinSetupRequested;
 
 private:
     QPushButton*
@@ -43,6 +48,8 @@ private:
     std::vector<QPushButton*> mButtons;
     QPushButton* mZoomOutButton;
     QPushButton* mZoomInButton;
+    QPushButton* mOnionSkinButton;
+    QPushButton* mOnionSkinSetupButton;
     PushDelegate mPushDelegate;
     void onThemeUpdated(theme::Theme&);
 };

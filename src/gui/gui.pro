@@ -58,6 +58,7 @@ SOURCES += \
     Main.cpp \
     MainDisplayWidget.cpp \
     MainWindow.cpp \
+    OnionSkinSetupDialog.cpp \
     ObjectTreeWidget.cpp \
     PlayBackWidget.cpp \
     PropertyWidget.cpp \
@@ -176,6 +177,7 @@ HEADERS += \
     tool/tool_ViewPanel.h \
     tool/tool_FlowLayout.h \
     MainViewSetting.h \
+    OnionSkinSetupDialog.h \
     MainDisplayStyle.h \
     GUIResources.h \
     prop/prop_KeyKnocker.h \

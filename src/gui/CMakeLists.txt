@@ -39,6 +39,7 @@ add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE
     MainMenuBar.cpp MainMenuBar.h
     MainViewSetting.h
     MainWindow.cpp MainWindow.h
+    OnionSkinSetupDialog.cpp OnionSkinSetupDialog.h
     MouseSetting.cpp MouseSetting.h
     MouseSettingDialog.cpp MouseSettingDialog.h
     NewProjectDialog.cpp NewProjectDialog.h

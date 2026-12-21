@@ -1,5 +1,6 @@
 #include "gui/PlayBackWidget.h"
 #include <QFile>
+#include <QSignalBlocker>
 #include <QTextStream>
 #include <functional>
 #include "XC.h"
@@ -13,14 +14,21 @@ const int kButtonMargin = 2;
 namespace gui {
 
 PlayBackWidget::PlayBackWidget(GUIResources& aResources, QWidget* aParent):
-    QWidget(aParent), mGUIResources(aResources), mButtons(), mZoomOutButton(), mZoomInButton() {
+    QWidget(aParent),
+    mGUIResources(aResources),
+    mButtons(),
+    mZoomOutButton(),
+    mZoomInButton(),
+    mOnionSkinButton(),
+    mOnionSkinSetupButton() {
     if (mGUIResources.getTheme().contains("high_dpi")) {
         kButtonSize = 36;
     }
     const int buttonBarWidth = 2 * kButtonSize + kButtonSpacing + kButtonMargin * 2;
-    const int buttonBarHeight = 4 * kButtonSize + 3 * kButtonSpacing + kButtonMargin * 2;
+    const int buttonBarHeight = 5 * kButtonSize + 4 * kButtonSpacing + kButtonMargin * 2;
     this->setGeometry(0, 0, buttonBarWidth, buttonBarHeight);
     this->setMinimumWidth(buttonBarWidth);
+    this->setMinimumHeight(buttonBarHeight);
 
     mButtons.push_back(createButton("rewind", false, 0, 0, tr("Return to initial frame")));
     mButtons.push_back(createButton("stepback", false, 1, 0, tr("One frame back")));
@@ -30,6 +38,21 @@ PlayBackWidget::PlayBackWidget(GUIResources& aResources, QWidget* aParent):
     mButtons.push_back(createButton("loop", true, 2, 1, tr("Loop")));
     mZoomInButton = createZoomButton("+", 3, 0, tr("Zoom in timeline"));
     mZoomOutButton = createZoomButton("-", 3, 1, tr("Zoom out timeline"));
+    mOnionSkinButton = createButton("animation", true, 4, 0, tr("Toggle onionskin"));
+    mOnionSkinSetupButton = new QPushButton(this);
+    mOnionSkinSetupButton->setObjectName("OnionSetup");
+    mOnionSkinSetupButton->setIcon(mGUIResources.icon("OnionSetup"));
+    mOnionSkinSetupButton->setIconSize(QSize(kButtonSize, kButtonSize));
+    mOnionSkinSetupButton->setToolTip(tr("Onionskin setup"));
+    mOnionSkinSetupButton->setFocusPolicy(Qt::NoFocus);
+    mOnionSkinSetupButton->setGeometry(
+        kButtonMargin + (kButtonSize + kButtonSpacing), kButtonMargin + 4 * (kButtonSize + kButtonSpacing),
+        kButtonSize, kButtonSize
+    );
+    connect(mOnionSkinButton, &QPushButton::toggled, this, [this](bool aEnabled) {
+        onOnionSkinToggled(aEnabled);
+    });
+    connect(mOnionSkinSetupButton, &QPushButton::clicked, this, [this]() { onOnionSkinSetupRequested(); });
 
     mGUIResources.onThemeChanged.connect(this, &PlayBackWidget::onThemeUpdated);
 }
@@ -99,6 +122,11 @@ void PlayBackWidget::pushPauseButton() {
     }
 }
 
+void PlayBackWidget::setOnionSkinEnabled(bool aEnabled) {
+    const QSignalBlocker blocker(mOnionSkinButton);
+    mOnionSkinButton->setChecked(aEnabled);
+}
+
 QPushButton*
 PlayBackWidget::createButton(
     const QString& aName, bool aIsCheckable, int aRow, int aColumn, const QString& aToolTip
@@ -141,6 +169,8 @@ void PlayBackWidget::onThemeUpdated(theme::Theme& aTheme) {
             button->setIcon(mGUIResources.icon(button->objectName()));
         }
     }
+    mOnionSkinButton->setIcon(mGUIResources.icon("animation"));
+    mOnionSkinSetupButton->setIcon(mGUIResources.icon("OnionSetup"));
 }
 
 } // namespace gui

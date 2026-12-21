@@ -5,6 +5,12 @@
 
 namespace gui {
 
+enum class OnionSkinBlendMode {
+    Normal,
+    Multiply,
+    Difference
+};
+
 struct OnionSkinSettings {
     static constexpr int kMaxFramesPerSide = 6;
 
@@ -15,7 +21,8 @@ struct OnionSkinSettings {
         previousTint(Qt::red),
         nextTint(Qt::blue),
         initialOpacity(0.30f),
-        opacityFalloff(0.05f) {}
+        opacityFalloff(0.05f),
+        blendMode(OnionSkinBlendMode::Normal) {}
 
     bool enabled;
     int previousFrameCount;
@@ -24,6 +31,7 @@ struct OnionSkinSettings {
     QColor nextTint;
     float initialOpacity;
     float opacityFalloff;
+    OnionSkinBlendMode blendMode;
 
     float opacityForDistance(int aDistance) const {
         return qBound(0.0f, initialOpacity - (aDistance - 1) * opacityFalloff, 1.0f);

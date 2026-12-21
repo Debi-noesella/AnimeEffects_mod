@@ -83,6 +83,10 @@ private:
     void clearFramebuffer(QOpenGLFramebufferObject& aFramebuffer, bool aTransparent);
     void renderScene(const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh);
     void drawOnionSkinTexture(GLuint aTexture, const QColor& aTint, float aOpacity);
+    void compositeOnionSkinTexture(
+        QOpenGLFramebufferObject& aTarget, GLuint aSourceTexture, GLuint aDestinationTexture,
+        const QColor& aTint, float aOpacity, OnionSkinBlendMode aBlendMode
+    );
     void ensureOnionFramebuffer();
     void ensureCurrentFrameFramebuffer();
     QSize deviceSize() const { return this->size() * mDevicePixelRatio; }
@@ -97,6 +101,7 @@ private:
     QScopedPointer<QOpenGLFramebufferObject> mOnionFramebuffer;
     QScopedPointer<QOpenGLFramebufferObject> mCurrentFrameFramebuffer;
     QScopedPointer<gl::EasyShaderProgram> mOnionSkinShader;
+    QScopedPointer<gl::EasyShaderProgram> mOnionBlendShader;
     QScopedPointer<core::ClippingFrame> mClippingFrame;
     QScopedPointer<core::DestinationTexturizer> mDestinationTexturizer;
     QScopedPointer<gl::EasyTextureDrawer> mTextureDrawer;

@@ -10,6 +10,7 @@
 #include "gui/MainMenuBar.h"
 #include "gui/MainDisplayWidget.h"
 #include "gui/MainViewSetting.h"
+#include "gui/OnionSkinSetupDialog.h"
 #include "gui/MainDisplayStyle.h"
 #include "gui/TargetWidget.h"
 #include "gui/PropertyWidget.h"
@@ -83,6 +84,7 @@ private:
     int confirmProjectClosing(bool aCurrentOnly);
     void onProjectTabChanged(core::Project&);
     void onThemeUpdated(theme::Theme&);
+    void onOnionSkinSetupRequested();
 
     bool onStartup = true;
     bool themeChangeWarned = false;
@@ -102,6 +104,7 @@ private:
     MouseSetting mMouseSetting;
     MainMenuBar* mMainMenuBar;
     MainViewSetting mMainViewSetting;
+    QScopedPointer<OnionSkinSetupDialog> mOnionSkinSetupDialog;
     QScopedPointer<MainDisplayStyle> mMainDisplayStyle;
     MainDisplayWidget* mMainDisplay;
     ProjectTabBar* mProjectTabBar;
