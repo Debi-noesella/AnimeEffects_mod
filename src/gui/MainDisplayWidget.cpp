@@ -2,10 +2,13 @@
 #include <array>
 #include <utility>
 #include <QFontMetrics>
+#include <QImage>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QOpenGLFunctions>
 #include <QGuiApplication>
+#include <QEvent>
+#include <QApplication>
 #include <QSignalBlocker>
 #include "XC.h"
 #include "util/Finally.h"
@@ -86,6 +89,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     );
     connect(mZoomSlider, &QSlider::valueChanged, this, &MainDisplayWidget::setZoomFromSlider);
     mZoomSlider->hide();
+    qApp->installEventFilter(this);
 
     // key binding
     if (mViaPoint.keyCommandMap()) {
@@ -160,6 +164,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
 }
 
 MainDisplayWidget::~MainDisplayWidget() {
+    qApp->removeEventFilter(this);
     mPainterHandle.reset();
     mTextureDrawer.reset();
     mOnionSkinShader.reset();
@@ -746,15 +751,6 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
     }
 }
 
-void MainDisplayWidget::keyReleaseEvent(QKeyEvent* aEvent) {
-    QOpenGLWidget::keyReleaseEvent(aEvent);
-    if (aEvent->key() == Qt::Key_Alt && mLayerHoverActive) {
-        mLayerHoverActive = false;
-        mHoveredLayerName.clear();
-        updateRender();
-    }
-}
-
 void MainDisplayWidget::updateLayerHover() {
     if (!mLayerHoverActive || !mProject || !mDriver || !mRenderInfo) {
         mHoveredLayerName.clear();
@@ -774,15 +770,38 @@ void MainDisplayWidget::drawLayerHoverLabel(QPainter& aPainter) const {
 
     const QFontMetrics metrics(aPainter.font());
     const QSize textSize(metrics.horizontalAdvance(mHoveredLayerName), metrics.height());
-    QRect labelRect(mLayerHoverPosition + QPoint(14, 14), textSize + QSize(12, 6));
+    QRect labelRect(mLayerHoverPosition + QPoint(14, -60), textSize + QSize(12, 6));
     if (labelRect.right() >= width())
         labelRect.moveRight(width() - 1);
+    if (labelRect.left() < 0)
+        labelRect.moveLeft(0);
+    if (labelRect.top() < 0)
+        labelRect.moveTop(0);
     if (labelRect.bottom() >= height())
         labelRect.moveBottom(height() - 1);
 
     aPainter.fillRect(labelRect, QColor(35, 35, 35, 220));
-    aPainter.setPen(Qt::white);
-    aPainter.drawText(labelRect.adjusted(6, 3, -6, -3), Qt::AlignLeft | Qt::AlignVCenter, mHoveredLayerName);
+    QImage textImage(textSize, QImage::Format_ARGB32_Premultiplied);
+    textImage.fill(Qt::transparent);
+    {
+        QPainter textPainter(&textImage);
+        textPainter.setFont(aPainter.font());
+        textPainter.setPen(Qt::white);
+        textPainter.drawText(0, metrics.ascent(), mHoveredLayerName);
+    }
+    aPainter.drawImage(labelRect.topLeft() + QPoint(6, 3), textImage);
+}
+
+bool MainDisplayWidget::eventFilter(QObject* aObject, QEvent* aEvent) {
+    Q_UNUSED(aObject);
+    if (mLayerHoverActive &&
+        ((aEvent->type() == QEvent::KeyRelease && static_cast<QKeyEvent*>(aEvent)->key() == Qt::Key_Alt) ||
+         aEvent->type() == QEvent::ApplicationDeactivate || aEvent->type() == QEvent::WindowDeactivate)) {
+        mLayerHoverActive = false;
+        mHoveredLayerName.clear();
+        updateRender();
+    }
+    return false;
 }
 
 void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
