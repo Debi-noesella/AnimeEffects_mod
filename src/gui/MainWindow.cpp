@@ -6,6 +6,7 @@
 #include "ctrl/Exporter.h"
 #include "gui/MainWindow.h"
 #include "gui/ExportDialog.h"
+#include "gui/DockInteractionLock.h"
 #include "gui/NewProjectDialog.h"
 #include "gui/ProjectHook.h"
 #include "gui/menu/menu_ProgressReporter.h"
@@ -142,6 +143,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
 
         mTarget = new TargetWidget(mViaPoint, mGUIResources, dockWidget, QSize(256, 256));
         dockWidget->setWidget(mTarget);
+        new DockInteractionLock(*dockWidget);
     }
 
     // create property widget
@@ -184,6 +186,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         list.append(1000);
         splitter->setSizes(list);
 #endif
+        new DockInteractionLock(*dockWidget);
     }
 
     // create tool widget
@@ -197,6 +200,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
 
         mTool = new ToolWidget(mViaPoint, mGUIResources, *mKeyCommandMap, QSize(192, 136), dockWidget);
         dockWidget->setWidget(mTool);
+        new DockInteractionLock(*dockWidget);
     }
 
     // create resource dialog

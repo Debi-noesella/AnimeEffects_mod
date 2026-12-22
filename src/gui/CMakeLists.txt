@@ -21,6 +21,7 @@ add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE
     ../XCType.h
     CanvasMover.cpp CanvasMover.h
     CrashReporter.cpp CrashReporter.h
+    DockInteractionLock.cpp DockInteractionLock.h
     DriverHolder.cpp DriverHolder.h
     EasyDialog.cpp EasyDialog.h
     ExportDialog.cpp ExportDialog.h

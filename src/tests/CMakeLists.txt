@@ -6,3 +6,8 @@ add_executable(crash_reporter_test CrashReporterTest.cpp ../gui/CrashReporter.cp
 target_include_directories(crash_reporter_test PRIVATE ..)
 target_link_libraries(crash_reporter_test PRIVATE Qt::Core)
 add_test(NAME crash_reporter_test COMMAND crash_reporter_test)
+
+add_executable(dock_interaction_lock_test DockInteractionLockTest.cpp ../gui/DockInteractionLock.cpp)
+target_include_directories(dock_interaction_lock_test PRIVATE ..)
+target_link_libraries(dock_interaction_lock_test PRIVATE Qt::Widgets)
+add_test(NAME dock_interaction_lock_test COMMAND dock_interaction_lock_test)

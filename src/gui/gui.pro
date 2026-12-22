@@ -57,6 +57,7 @@ DEPENDPATH  += ..
 SOURCES += \
     Main.cpp \
     CrashReporter.cpp \
+    DockInteractionLock.cpp \
     MainDisplayWidget.cpp \
     MainWindow.cpp \
     OnionSkinSetupDialog.cpp \
@@ -127,6 +128,7 @@ SOURCES += \
 
 HEADERS += \
     CrashReporter.h \
+    DockInteractionLock.h \
     MainDisplayMode.h \
     MainDisplayWidget.h \
     MainWindow.h \
