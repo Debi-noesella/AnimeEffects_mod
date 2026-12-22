@@ -40,6 +40,7 @@ QIcon makeLockIcon(const QColor& aColor, bool aLocked) {
 DockInteractionLock::DockInteractionLock(QDockWidget& aDockWidget):
     QObject(&aDockWidget),
     mDockWidget(aDockWidget),
+    mContentWidget(aDockWidget.widget()),
     mFloatButton(),
     mLockButton(),
     mOriginalFeatures(aDockWidget.features()),
@@ -50,9 +51,13 @@ DockInteractionLock::DockInteractionLock(QDockWidget& aDockWidget):
     mLockedIcon(),
     mUnlockedIcon() {
     mDockWidget.installEventFilter(this);
+    if (mContentWidget) {
+        mContentWidget->installEventFilter(this);
+    }
     connect(&mDockWidget, &QDockWidget::topLevelChanged, this, [this](bool) {
         updateDockBehavior();
         updateToolTip();
+        updateButtonPosition();
     });
     QTimer::singleShot(0, this, [this]() { attachButton(); });
 }
@@ -68,6 +73,9 @@ bool DockInteractionLock::eventFilter(QObject* aWatched, QEvent* aEvent) {
                 updateButtonPosition();
             }
         });
+    } else if (aWatched == mContentWidget &&
+               (aEvent->type() == QEvent::Resize || aEvent->type() == QEvent::Show)) {
+        QTimer::singleShot(0, this, [this]() { updateButtonPosition(); });
     } else if (aWatched == mFloatButton &&
                (aEvent->type() == QEvent::Resize || aEvent->type() == QEvent::Move || aEvent->type() == QEvent::Show)) {
         QTimer::singleShot(0, this, [this]() { updateButtonPosition(); });
@@ -112,10 +120,35 @@ void DockInteractionLock::attachButton() {
 }
 
 void DockInteractionLock::updateButtonPosition() {
-    if (!mFloatButton || !mLockButton || !mFloatButton->isVisible()) {
-        if (mLockButton) {
+    if (!mLockButton) {
+        return;
+    }
+
+    if (mDockWidget.isFloating()) {
+        if (!mContentWidget) {
             mLockButton->hide();
+            return;
         }
+        if (mLockButton->parentWidget() != mContentWidget) {
+            mLockButton->setParent(mContentWidget);
+        }
+        const QSize buttonSize = mFloatButton ? mFloatButton->size() : QSize(24, 24);
+        mLockButton->setGeometry(
+            mContentWidget->width() - buttonSize.width() - 4,
+            4,
+            buttonSize.width(),
+            buttonSize.height()
+        );
+        mLockButton->raise();
+        mLockButton->show();
+        return;
+    }
+
+    if (mLockButton->parentWidget() != &mDockWidget) {
+        mLockButton->setParent(&mDockWidget);
+    }
+    if (!mFloatButton || !mFloatButton->isVisible()) {
+        mLockButton->hide();
         return;
     }
 

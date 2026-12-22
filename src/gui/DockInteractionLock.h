@@ -23,6 +23,7 @@ private:
     void updateToolTip();
 
     QDockWidget& mDockWidget;
+    QPointer<QWidget> mContentWidget;
     QPointer<QAbstractButton> mFloatButton;
     QPointer<QToolButton> mLockButton;
     QDockWidget::DockWidgetFeatures mOriginalFeatures;

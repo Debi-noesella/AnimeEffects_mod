@@ -46,9 +46,11 @@ int main(int argc, char* argv[]) {
     app.processEvents();
     QAbstractButton* floatButton = dock.findChild<QAbstractButton*>(QStringLiteral("qt_dockwidget_floatbutton"));
     if (!dock.isFloating() || dock.allowedAreas() != Qt::NoDockWidgetArea ||
-        !floatButton || floatButton->isEnabled() || !lockButton->isEnabled()) {
+        !floatButton || floatButton->isEnabled() || !lockButton->isEnabled() ||
+        !lockButton->isVisible() || lockButton->parentWidget() != dock.widget()) {
         qCritical() << "Floating lock state is incorrect" << dock.isFloating() << dock.allowedAreas()
-                    << floatButton << (floatButton ? floatButton->isEnabled() : false) << lockButton->isEnabled();
+                    << floatButton << (floatButton ? floatButton->isEnabled() : false) << lockButton->isEnabled()
+                    << lockButton->isVisible() << lockButton->parentWidget();
         return 1;
     }
 
@@ -63,5 +65,8 @@ int main(int argc, char* argv[]) {
 
     dock.setFloating(false);
     app.processEvents();
-    return dock.features() == originalFeatures && dock.allowedAreas() == originalAreas ? 0 : 1;
+    return dock.features() == originalFeatures && dock.allowedAreas() == originalAreas &&
+            lockButton->parentWidget() == &dock && lockButton->isVisible()
+        ? 0
+        : 1;
 }
