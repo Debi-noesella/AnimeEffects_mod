@@ -240,6 +240,8 @@ namespace tool {
             mRadius->setValue(mParam.radius + aSteps * mParam.radiusAmount);
         } else if (mParam.type == ctrl::FFDParam::Type_Eraser) {
             mEraseRadius->setValue(mParam.eraseRadius + aSteps * mParam.radiusAmount);
+        } else if (mParam.type == ctrl::FFDParam::Type_Drag && mParam.softSelection) {
+            mSoftRadius->setValue(mParam.softRadius + aSteps * mParam.radiusAmount);
         }
     }
 

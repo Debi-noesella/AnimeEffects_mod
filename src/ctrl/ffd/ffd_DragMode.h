@@ -15,6 +15,7 @@ namespace ffd {
     public:
         DragMode(core::Project& aProject, Targets& aTargets);
         virtual void updateParam(const FFDParam&);
+        virtual void setRadiusAdjustmentActive(bool aIsActive);
         virtual bool updateCursor(const core::CameraInfo&, const core::AbstractCursor&);
         virtual void renderQt(const core::RenderInfo& aInfo, QPainter& aPainter);
 
@@ -31,6 +32,7 @@ namespace ffd {
         FFDParam mParam;
         State mState;
         bool mFocusing;
+        bool mIsAdjustingRadius;
         Target* mFocusTarget;
         int mFocusIndex;
         QVector2D mFocusPos;

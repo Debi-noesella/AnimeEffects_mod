@@ -23,6 +23,7 @@ namespace ffd {
         mParam(),
         mState(State_Idle),
         mFocusing(),
+        mIsAdjustingRadius(),
         mFocusTarget(),
         mFocusIndex(),
         mFocusPos(),
@@ -32,7 +33,15 @@ namespace ffd {
 
     void DragMode::updateParam(const FFDParam& aParam) { mParam = aParam; }
 
+    void DragMode::setRadiusAdjustmentActive(bool aIsActive) { mIsAdjustingRadius = aIsActive; }
+
     bool DragMode::updateCursor(const core::CameraInfo& aCamera, const core::AbstractCursor& aCursor) {
+        if (mIsAdjustingRadius) {
+            mFocusPos = aCursor.worldPos();
+            mFocusing = true;
+            return true;
+        }
+
         bool modified = false;
         auto prevFocus = mFocusing;
         auto prevFocusPos = mFocusPos;

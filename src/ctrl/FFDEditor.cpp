@@ -205,7 +205,10 @@ void FFDEditor::updateParam(const FFDParam& aParam) {
 }
 
 bool FFDEditor::canAdjustBrushRadius() const {
-    return mCurrent && (mParam.type == FFDParam::Type_Pencil || mParam.type == FFDParam::Type_Eraser);
+    return mCurrent && (
+        mParam.type == FFDParam::Type_Pencil || mParam.type == FFDParam::Type_Eraser ||
+        (mParam.type == FFDParam::Type_Drag && mParam.softSelection)
+    );
 }
 
 void FFDEditor::setBrushRadiusAdjustmentActive(bool aIsActive) {

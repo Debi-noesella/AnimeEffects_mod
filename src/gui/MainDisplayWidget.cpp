@@ -727,16 +727,24 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
         if (mAbstractCursor.setMouseMove(aEvent, mRenderInfo->camera)) {
             if (mIsAdjustingBrushRadius) {
                 const Qt::KeyboardModifiers modifiers = aEvent->modifiers();
-                if (mDriver && mDriver->canAdjustBrushRadius() &&
+                const bool rightButtonAdjust = (aEvent->buttons() & Qt::RightButton);
+                const bool legacyLeftButtonAdjust =
                     modifiers.testFlag(Qt::ControlModifier) && modifiers.testFlag(Qt::ShiftModifier) &&
-                    (aEvent->buttons() & Qt::LeftButton)) {
-                    mBrushRadiusDragRemainder += qRound(mAbstractCursor.screenVel().x());
+                    (aEvent->buttons() & Qt::LeftButton);
+                if (mDriver && mDriver->canAdjustBrushRadius() &&
+                    (rightButtonAdjust || legacyLeftButtonAdjust)) {
+                    const float dragDelta = rightButtonAdjust ? -mAbstractCursor.screenVel().y()
+                                                              : mAbstractCursor.screenVel().x();
+                    mBrushRadiusDragRemainder += qRound(dragDelta);
                     const int steps = mBrushRadiusDragRemainder / 5;
                     if (steps != 0) {
                         mBrushRadiusDragRemainder -= steps * 5;
                         onFFDBrushRadiusAdjust(steps);
                     }
                 } else {
+                    if (mDriver) {
+                        mDriver->endBrushRadiusAdjustment();
+                    }
                     mIsAdjustingBrushRadius = false;
                 }
             }
@@ -747,15 +755,17 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
             // if (!mUsingTablet) qDebug() << "move" << aEvent->pos();
         }
 
-        const bool changed = mMovingCanvasByKey && mAbstractCursor.isPressedRight()
-            ? mCanvasMover.updateByDragZoom(mAbstractCursor.screenPos(), mAbstractCursor.screenVel())
-            : mCanvasMover.updateByMove(
-                  mAbstractCursor.screenPos(),
-                  mAbstractCursor.screenVel(),
-                  mAbstractCursor.isPressedLeft(),
-                  mAbstractCursor.isPressedMiddle(),
-                  mAbstractCursor.isPressedRight()
-              );
+        const bool changed = !mIsAdjustingBrushRadius && (
+            mMovingCanvasByKey && mAbstractCursor.isPressedRight()
+                ? mCanvasMover.updateByDragZoom(mAbstractCursor.screenPos(), mAbstractCursor.screenVel())
+                : mCanvasMover.updateByMove(
+                      mAbstractCursor.screenPos(),
+                      mAbstractCursor.screenVel(),
+                      mAbstractCursor.isPressedLeft(),
+                      mAbstractCursor.isPressedMiddle(),
+                      mAbstractCursor.isPressedRight()
+                  )
+        );
         if (changed) {
             updateZoomSlider();
             updateRender();
@@ -835,9 +845,13 @@ void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
 
     if (mRenderInfo) {
         if (mAbstractCursor.setMousePress(aEvent, mRenderInfo->camera)) {
-            if (aEvent->button() == Qt::LeftButton && aEvent->modifiers().testFlag(Qt::ControlModifier) &&
+            const bool rightButtonAdjust = aEvent->button() == Qt::RightButton && mDriver &&
+                mDriver->beginBrushRadiusAdjustment();
+            const bool legacyLeftButtonAdjust = aEvent->button() == Qt::LeftButton &&
+                aEvent->modifiers().testFlag(Qt::ControlModifier) &&
                 aEvent->modifiers().testFlag(Qt::ShiftModifier) && mDriver &&
-                mDriver->beginBrushRadiusAdjustment()) {
+                mDriver->beginBrushRadiusAdjustment();
+            if (rightButtonAdjust || legacyLeftButtonAdjust) {
                 mIsAdjustingBrushRadius = true;
                 mIsSuppressingBrushStroke = true;
                 mBrushRadiusDragRemainder = 0;
@@ -873,7 +887,8 @@ void MainDisplayWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
         }
     }
 
-    if (aEvent->button() == Qt::LeftButton && mIsSuppressingBrushStroke) {
+    if ((aEvent->button() == Qt::LeftButton || aEvent->button() == Qt::RightButton) &&
+        mIsSuppressingBrushStroke) {
         if (mDriver) {
             mDriver->endBrushRadiusAdjustment();
         }
