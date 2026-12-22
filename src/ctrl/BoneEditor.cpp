@@ -7,6 +7,7 @@
 #include "ctrl/bone/bone_InfluenceMode.h"
 #include "ctrl/bone/bone_PaintInflMode.h"
 #include "ctrl/bone/bone_EraseInflMode.h"
+#include "ctrl/bone/bone_InfluenceShapeMode.h"
 #include "ctrl/bone/bone_GeoBuilder.h"
 
 using namespace core;
@@ -159,6 +160,14 @@ void BoneEditor::createMode() {
 
     case BoneEditMode_EraseInfl:
         mCurrent.reset(new bone::EraseInflMode(mProject, mTarget, mKeyOwner));
+        break;
+
+    case BoneEditMode_InfluenceShape:
+        mCurrent.reset(new bone::InfluenceShapeMode(mProject, mTarget, mKeyOwner, false));
+        break;
+
+    case BoneEditMode_AutomaticInfluence:
+        mCurrent.reset(new bone::InfluenceShapeMode(mProject, mTarget, mKeyOwner, true));
         break;
 
     default:

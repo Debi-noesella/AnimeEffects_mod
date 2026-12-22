@@ -35,11 +35,12 @@ namespace tool {
         mTypeGroup->setToolTips(
             QStringList() << tr("Add bones") << tr("Remove bones") << tr("Move joints") << tr("Bind bone to node")
                           << tr("Adjust influence") << tr("Paint influence") << tr("Erase influence")
+                          << tr("Edit influence region") << tr("Use automatic influence")
         );
         mTypeGroup->setIcons(
             QVector<QIcon>() << mResources.icon("plus") << mResources.icon("minus") << mResources.icon("move")
                              << mResources.icon("bind") << mResources.icon("influence") << mResources.icon("pencil")
-                             << mResources.icon("eraser")
+                             << mResources.icon("eraser") << mResources.icon("pencil") << mResources.icon("influence")
         );
 
         mTypeGroup->connect([=](int aIndex) {

@@ -34,10 +34,6 @@ namespace bone {
             }
         }
 
-        if (mOutlines.empty()) {
-            return;
-        }
-
         // create bone influence shape
         for (auto topBone : aTopBones) {
             Bone2::Iterator itr(topBone);
@@ -58,6 +54,19 @@ namespace bone {
                 const float rangeExtend = kRangeExtendRate * std::max(bone->range(0).x(), bone->range(1).x());
                 auto range0 = bone->range(0) + QVector2D(rangeExtend, rangeExtend);
                 auto range1 = bone->range(1) + QVector2D(rangeExtend, rangeExtend);
+
+                if (bone->shape().hasCustomInfluenceRegion()) {
+                    BoneShape shape = bone->shape();
+                    shape.setSegment(seg);
+                    shape.setRadius(range0, range1);
+                    shape.setBendRange(BoneShape::BendRange(), BoneShape::BendRange());
+                    shape.setRootBendFromDirections(seg.dir, parentDir);
+                    for (auto child : bone->children()) {
+                        shape.adjustTailBendFromDirections(seg.dir, child->worldPos() - seg.end());
+                    }
+                    bone->setShape(shape);
+                    continue;
+                }
 
                 QPolygonF boneGeo = getGeo(seg, range0, range1);
                 if (boneGeo.empty()) {

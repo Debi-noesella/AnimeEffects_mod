@@ -55,6 +55,7 @@ add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE
     TimeLineInfoWidget.cpp TimeLineInfoWidget.h
     TimeLineWidget.cpp TimeLineWidget.h
     ToolWidget.cpp ToolWidget.h
+    UndoRedoDialog.cpp UndoRedoDialog.h
     ViaPoint.cpp ViaPoint.h
     exportdiag.cpp exportdiag.h
     menu/menu_ProgressReporter.cpp menu/menu_ProgressReporter.h
@@ -103,7 +104,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     AE_MICRO_VERSION=2
     AE_MINOR_VERSION=5
     AE_PROJECT_FORMAT_MAJOR_VERSION=0
-    AE_PROJECT_FORMAT_MINOR_VERSION=7
+    AE_PROJECT_FORMAT_MINOR_VERSION=8
     AE_PROJECT_FORMAT_OLDEST_MAJOR_VERSION=0
     AE_PROJECT_FORMAT_OLDEST_MINOR_VERSION=4
     USE_GL_CORE_PROFILE

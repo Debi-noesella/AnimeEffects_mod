@@ -65,6 +65,7 @@ SOURCES += \
     bone/bone_MoveJointMode.cpp \
     bone/bone_Focuser.cpp \
     bone/bone_InfluenceMode.cpp \
+    bone/bone_InfluenceShapeMode.cpp \
     pose/pose_KeyOwner.cpp \
     pose/pose_TransBoneMode.cpp \
     bone/bone_Notifier.cpp \
@@ -140,6 +141,8 @@ HEADERS += \
     bone/bone_MoveBone.h \
     BoneParam.h \
     bone/bone_InfluenceMode.h \
+    bone/bone_InfluenceShapeMode.h \
+    bone/bone_AssignInfluenceRegion.h \
     bone/bone_AssignInfluence.h \
     pose/pose_KeyOwner.h \
     pose/pose_TransBoneMode.h \

@@ -11,6 +11,8 @@ enum BoneEditMode {
     BoneEditMode_Influence,
     BoneEditMode_PaintInfl,
     BoneEditMode_EraseInfl,
+    BoneEditMode_InfluenceShape,
+    BoneEditMode_AutomaticInfluence,
     BoneEditMode_TERM
 };
 

@@ -20,9 +20,16 @@ public:
     };
 
     BoneShape();
+    bool isValid() const { return mIsValid; }
     void setSegment(const util::Segment2D& aSegment);
     void setRadius(const QVector2D& aRoot, const QVector2D& aTail);
     void setPolygon(const QPolygonF& aPolygon);
+    bool hasCustomInfluenceRegion() const { return mHasCustomInfluenceRegion; }
+    QPolygonF editableInfluenceRegionLocal() const;
+    QPolygonF editableInfluenceRegion() const;
+    QVector2D influenceRegionPointToLocal(const QVector2D& aPoint) const;
+    bool setCustomInfluenceRegion(const QPolygonF& aLocalPolygon);
+    void setAutomaticInfluenceRegion();
     void setBendRange(const BendRange& aRoot, const BendRange& aTail);
     void setRootBendFromDirections(const QVector2D& aMyDir, const QVector2D& aParentDir);
     void adjustTailBendFromDirections(const QVector2D& aMyDir, const QVector2D& aChildDir);
@@ -39,12 +46,16 @@ public:
 private:
     void updateValidity();
     float getBoneWeight(const QVector2D& aPoint) const;
+    float getInfluenceFalloff(const QVector2D& aPoint) const;
     float getBoneEllipseWeight(
         const QVector2D& aCenter, const QVector2D& aVUnit, const QVector2D& aRadius, const QVector2D& aPoint
     ) const;
     float getWeakness(float aRate) const;
+    bool isValidInfluenceRegion(const QPolygonF& aPolygon) const;
+    void updateCustomInfluencePolygon();
 
     bool mIsValid;
+    bool mHasCustomInfluenceRegion;
     util::Segment2D mSegment;
     QVector2D mVUnit;
     float mVDirAngle;
@@ -52,6 +63,7 @@ private:
     std::array<QVector2D, 2> mRadius;
     QRectF mBounding;
     QPolygonF mPolygon;
+    QPolygonF mLocalInfluencePolygon;
     BendRange mRootBendRange;
     BendRange mTailBendRange;
 };

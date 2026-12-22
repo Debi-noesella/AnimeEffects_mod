@@ -48,6 +48,8 @@ add_library(${PROJECT_NAME}
     bone/bone_GeoBuilder.cpp bone/bone_GeoBuilder.h
     bone/bone_IMode.h
     bone/bone_InfluenceMode.cpp bone/bone_InfluenceMode.h
+    bone/bone_InfluenceShapeMode.cpp bone/bone_InfluenceShapeMode.h
+    bone/bone_AssignInfluenceRegion.h
     bone/bone_KeyOwner.cpp bone/bone_KeyOwner.h
     bone/bone_MoveBone.h
     bone/bone_MoveJointMode.cpp bone/bone_MoveJointMode.h
@@ -109,7 +111,7 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC
     AE_MICRO_VERSION=2
     AE_MINOR_VERSION=5
     AE_PROJECT_FORMAT_MAJOR_VERSION=0
-    AE_PROJECT_FORMAT_MINOR_VERSION=7
+    AE_PROJECT_FORMAT_MINOR_VERSION=8
     AE_PROJECT_FORMAT_OLDEST_MAJOR_VERSION=0
     AE_PROJECT_FORMAT_OLDEST_MINOR_VERSION=4
     USE_GL_CORE_PROFILE

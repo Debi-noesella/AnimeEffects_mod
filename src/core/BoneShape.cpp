@@ -1,4 +1,6 @@
 #include <QtMath>
+#include <cmath>
+#include <limits>
 #include "qjsonarray.h"
 #include "qjsonobject.h"
 #include "util/MathUtil.h"
@@ -44,6 +46,7 @@ float BoneShape::BendRange::getWeight(float aBendAngle) const {
 //-------------------------------------------------------------------------------------------------
 BoneShape::BoneShape():
     mIsValid(),
+    mHasCustomInfluenceRegion(),
     mSegment(),
     mVUnit(),
     mVDirAngle(),
@@ -51,6 +54,7 @@ BoneShape::BoneShape():
     mRadius(),
     mBounding(),
     mPolygon(),
+    mLocalInfluencePolygon(),
     mRootBendRange(),
     mTailBendRange() {}
 
@@ -68,6 +72,9 @@ void BoneShape::updateValidity() {
 void BoneShape::setSegment(const util::Segment2D& aSegment) {
     mSegment = aSegment;
     updateValidity();
+    if (mHasCustomInfluenceRegion) {
+        updateCustomInfluencePolygon();
+    }
 }
 
 void BoneShape::setRadius(const QVector2D& aRoot, const QVector2D& aTail) {
@@ -77,8 +84,102 @@ void BoneShape::setRadius(const QVector2D& aRoot, const QVector2D& aTail) {
 }
 
 void BoneShape::setPolygon(const QPolygonF& aPolygon) {
+    mHasCustomInfluenceRegion = false;
+    mLocalInfluencePolygon.clear();
     mPolygon = aPolygon;
     mBounding = aPolygon.boundingRect();
+}
+
+QPolygonF BoneShape::editableInfluenceRegionLocal() const {
+    if (mHasCustomInfluenceRegion) {
+        return mLocalInfluencePolygon;
+    }
+
+    const float rootX = -std::max(mRadius[0].y(), 0.0f);
+    const float tailX = mLength + std::max(mRadius[1].y(), 0.0f);
+    const float rootWidth = std::max(mRadius[0].x(), kRangeMin);
+    const float tailWidth = std::max(mRadius[1].x(), kRangeMin);
+
+    QPolygonF polygon;
+    polygon << QPointF(rootX, -rootWidth) << QPointF(tailX, -tailWidth) << QPointF(tailX, tailWidth)
+            << QPointF(rootX, rootWidth);
+    return polygon;
+}
+
+QPolygonF BoneShape::editableInfluenceRegion() const {
+    const QPolygonF local = editableInfluenceRegionLocal();
+    const QVector2D hUnit(-mVUnit.y(), mVUnit.x());
+    QPolygonF polygon;
+    for (const QPointF& point : local) {
+        const QVector2D world = mSegment.start + point.x() * mVUnit + point.y() * hUnit;
+        polygon.append(world.toPointF());
+    }
+    return polygon;
+}
+
+QVector2D BoneShape::influenceRegionPointToLocal(const QVector2D& aPoint) const {
+    const QVector2D hUnit(-mVUnit.y(), mVUnit.x());
+    const QVector2D relative = aPoint - mSegment.start;
+    return QVector2D(QVector2D::dotProduct(relative, mVUnit), QVector2D::dotProduct(relative, hUnit));
+}
+
+bool BoneShape::setCustomInfluenceRegion(const QPolygonF& aLocalPolygon) {
+    if (!mIsValid || !isValidInfluenceRegion(aLocalPolygon)) {
+        return false;
+    }
+
+    mHasCustomInfluenceRegion = true;
+    mLocalInfluencePolygon = aLocalPolygon;
+    updateCustomInfluencePolygon();
+    return true;
+}
+
+void BoneShape::setAutomaticInfluenceRegion() {
+    mHasCustomInfluenceRegion = false;
+    mLocalInfluencePolygon.clear();
+    mPolygon.clear();
+    mBounding = QRectF();
+}
+
+bool BoneShape::isValidInfluenceRegion(const QPolygonF& aPolygon) const {
+    if (aPolygon.count() != 4) {
+        return false;
+    }
+
+    float orientation = 0.0f;
+    for (int i = 0; i < aPolygon.count(); ++i) {
+        const QPointF a = aPolygon[i];
+        const QPointF b = aPolygon[(i + 1) % aPolygon.count()];
+        const QPointF c = aPolygon[(i + 2) % aPolygon.count()];
+        if (!std::isfinite(a.x()) || !std::isfinite(a.y())) {
+            return false;
+        }
+        const float cross = (b.x() - a.x()) * (c.y() - b.y()) - (b.y() - a.y()) * (c.x() - b.x());
+        if (!std::isfinite(cross) || std::abs(cross) < 0.001f) {
+            return false;
+        }
+        if (orientation == 0.0f) {
+            orientation = cross;
+        } else if (orientation * cross < 0.0f) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+void BoneShape::updateCustomInfluencePolygon() {
+    if (!mHasCustomInfluenceRegion || !mIsValid) {
+        return;
+    }
+
+    const QVector2D hUnit(-mVUnit.y(), mVUnit.x());
+    mPolygon.clear();
+    for (const QPointF& point : mLocalInfluencePolygon) {
+        const QVector2D world = mSegment.start + point.x() * mVUnit + point.y() * hUnit;
+        mPolygon.append(world.toPointF());
+    }
+    mBounding = mPolygon.boundingRect();
 }
 
 void BoneShape::setBendRange(const BendRange& aRoot, const BendRange& aTail) {
@@ -130,11 +231,31 @@ float BoneShape::influence(const QVector2D& aPos) const {
         const QPointF pos = aPos.toPointF();
         if (mBounding.contains(pos)) {
             if (mPolygon.containsPoint(pos, Qt::OddEvenFill)) {
-                return getBoneWeight(aPos);
+                const float weight = getBoneWeight(aPos);
+                return mHasCustomInfluenceRegion ? weight * getInfluenceFalloff(aPos) : weight;
             }
         }
     }
     return 0.0f;
+}
+
+float BoneShape::getInfluenceFalloff(const QVector2D& aPoint) const {
+    float minDistanceSquared = std::numeric_limits<float>::max();
+    for (int i = 0; i < mPolygon.count(); ++i) {
+        const QVector2D from(mPolygon[i]);
+        const QVector2D to(mPolygon[(i + 1) % mPolygon.count()]);
+        const QVector2D edge = to - from;
+        const float edgeLengthSquared = edge.lengthSquared();
+        const float rate = edgeLengthSquared > 0.0f
+            ? std::max(0.0f, std::min(1.0f, QVector2D::dotProduct(aPoint - from, edge) / edgeLengthSquared))
+            : 0.0f;
+        minDistanceSquared = std::min(minDistanceSquared, (aPoint - (from + rate * edge)).lengthSquared());
+    }
+
+    const float radius = std::max(kRangeMin, std::min(mRadius[0].x(), mRadius[1].x()));
+    const float falloffWidth = 0.25f * radius;
+    const float rate = std::max(0.0f, std::min(1.0f, (float)qSqrt(minDistanceSquared) / falloffWidth));
+    return rate * rate * (3.0f - 2.0f * rate);
 }
 
 float BoneShape::getBoneEllipseWeight(
@@ -311,6 +432,8 @@ bool BoneShape::serialize(Serializer& aOut) const {
     aOut.write(mTailBendRange.angle[1]);
     aOut.write(mBounding);
     aOut.write(mPolygon);
+    aOut.write(mHasCustomInfluenceRegion);
+    aOut.write(mLocalInfluencePolygon);
 
     return aOut.checkStream();
 }
@@ -390,6 +513,14 @@ void BoneShape::deserializeFromJson(QJsonObject json) {
     mTailBendRange.angle[1] = shape["TailBendRange1"].toDouble();
     mBounding = objToRect(shape, "Bounding");
     mPolygon = objToPoly(shape, "Polygon");
+    mHasCustomInfluenceRegion = shape["CustomInfluence"].toBool(false);
+    mLocalInfluencePolygon = objToPoly(shape, "LocalInfluencePolygon");
+    if (mHasCustomInfluenceRegion && isValidInfluenceRegion(mLocalInfluencePolygon)) {
+        updateCustomInfluencePolygon();
+    } else {
+        mHasCustomInfluenceRegion = false;
+        mLocalInfluencePolygon.clear();
+    }
 }
 
 QJsonObject BoneShape::serializeToJson() const {
@@ -408,6 +539,8 @@ QJsonObject BoneShape::serializeToJson() const {
     shape["TailBendRange1"] = mTailBendRange.angle[1];
     addRectToJson(mBounding, &shape, "Bounding");
     addPolyToJson(mPolygon, &shape, "Polygon");
+    shape["CustomInfluence"] = mHasCustomInfluenceRegion;
+    addPolyToJson(mLocalInfluencePolygon, &shape, "LocalInfluencePolygon");
     return shape;
 }
 
@@ -425,6 +558,18 @@ bool BoneShape::deserialize(Deserializer& aIn) {
     aIn.read(mTailBendRange.angle[1]);
     aIn.read(mBounding);
     aIn.read(mPolygon);
+    mHasCustomInfluenceRegion = false;
+    mLocalInfluencePolygon.clear();
+    if (aIn.version() >= QVersionNumber(0, 8)) {
+        aIn.read(mHasCustomInfluenceRegion);
+        aIn.read(mLocalInfluencePolygon);
+        if (mHasCustomInfluenceRegion && isValidInfluenceRegion(mLocalInfluencePolygon)) {
+            updateCustomInfluencePolygon();
+        } else {
+            mHasCustomInfluenceRegion = false;
+            mLocalInfluencePolygon.clear();
+        }
+    }
 
     return aIn.checkStream();
 }
