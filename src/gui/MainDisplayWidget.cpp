@@ -1,9 +1,8 @@
 #include <functional>
 #include <array>
 #include <utility>
-#include <QFontMetrics>
-#include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QOpenGLFunctions>
 #include <QGuiApplication>
@@ -55,6 +54,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mViewSetting(),
     mCanvasMover(),
     mZoomSlider(new QSlider(Qt::Vertical, this)),
+    mLayerHoverLabel(new QLabel(this)),
     mLayerHoverActive(),
     mLayerPickerCacheDirty(true),
     mLayerHoverPosition(),
@@ -89,6 +89,17 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     );
     connect(mZoomSlider, &QSlider::valueChanged, this, &MainDisplayWidget::setZoomFromSlider);
     mZoomSlider->hide();
+
+    mLayerHoverLabel->setObjectName(QStringLiteral("layerHoverLabel"));
+    mLayerHoverLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    mLayerHoverLabel->setFocusPolicy(Qt::NoFocus);
+    mLayerHoverLabel->setStyleSheet(
+        "QLabel#layerHoverLabel {"
+        "  color: white; background: rgba(35, 35, 35, 220);"
+        "  padding: 3px 6px; border: none;"
+        "}"
+    );
+    mLayerHoverLabel->hide();
     qApp->installEventFilter(this);
 
     // key binding
@@ -669,7 +680,6 @@ void MainDisplayWidget::paintEvent(QPaintEvent* aEvent) {
         mDriver->renderQt(*mRenderInfo, *painter);
         GL_CHECK_ERROR();
     }
-    drawLayerHoverLabel(*painter);
     // we must call end function
     mPainterHandle->end();
 }
@@ -706,8 +716,10 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
     const bool hoverChanged = mLayerHoverActive != hoverActive || mLayerHoverPosition != aEvent->pos();
     mLayerHoverActive = hoverActive;
     mLayerHoverPosition = aEvent->pos();
-    if (!mLayerHoverActive)
+    if (!mLayerHoverActive) {
         mHoveredLayerName.clear();
+        mLayerHoverLabel->hide();
+    }
     if (hoverChanged)
         updateRender();
 
@@ -754,6 +766,7 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
 void MainDisplayWidget::updateLayerHover() {
     if (!mLayerHoverActive || !mProject || !mDriver || !mRenderInfo) {
         mHoveredLayerName.clear();
+        mLayerHoverLabel->hide();
         return;
     }
 
@@ -762,15 +775,14 @@ void MainDisplayWidget::updateLayerHover() {
     );
     mLayerPickerCacheDirty = false;
     mHoveredLayerName = layer ? layer->name() : QString();
-}
-
-void MainDisplayWidget::drawLayerHoverLabel(QPainter& aPainter) const {
-    if (!mLayerHoverActive || mHoveredLayerName.isEmpty())
+    if (mHoveredLayerName.isEmpty()) {
+        mLayerHoverLabel->hide();
         return;
+    }
 
-    const QFontMetrics metrics(aPainter.font());
-    const QSize textSize(metrics.horizontalAdvance(mHoveredLayerName), metrics.height());
-    QRect labelRect(mLayerHoverPosition + QPoint(14, -60), textSize + QSize(12, 6));
+    mLayerHoverLabel->setText(mHoveredLayerName);
+    mLayerHoverLabel->adjustSize();
+    QRect labelRect(mLayerHoverPosition + QPoint(14, -60), mLayerHoverLabel->size());
     if (labelRect.right() >= width())
         labelRect.moveRight(width() - 1);
     if (labelRect.left() < 0)
@@ -779,17 +791,9 @@ void MainDisplayWidget::drawLayerHoverLabel(QPainter& aPainter) const {
         labelRect.moveTop(0);
     if (labelRect.bottom() >= height())
         labelRect.moveBottom(height() - 1);
-
-    aPainter.fillRect(labelRect, QColor(35, 35, 35, 220));
-    QImage textImage(textSize, QImage::Format_ARGB32_Premultiplied);
-    textImage.fill(Qt::transparent);
-    {
-        QPainter textPainter(&textImage);
-        textPainter.setFont(aPainter.font());
-        textPainter.setPen(Qt::white);
-        textPainter.drawText(0, metrics.ascent(), mHoveredLayerName);
-    }
-    aPainter.drawImage(labelRect.topLeft() + QPoint(6, 3), textImage);
+    mLayerHoverLabel->setGeometry(labelRect);
+    mLayerHoverLabel->show();
+    mLayerHoverLabel->raise();
 }
 
 bool MainDisplayWidget::eventFilter(QObject* aObject, QEvent* aEvent) {
@@ -799,6 +803,7 @@ bool MainDisplayWidget::eventFilter(QObject* aObject, QEvent* aEvent) {
          aEvent->type() == QEvent::ApplicationDeactivate || aEvent->type() == QEvent::WindowDeactivate)) {
         mLayerHoverActive = false;
         mHoveredLayerName.clear();
+        mLayerHoverLabel->hide();
         updateRender();
     }
     return false;

@@ -28,6 +28,7 @@
 class QKeyEvent;
 class QPainter;
 class QEvent;
+class QLabel;
 namespace gui {
 class ProjectTabBar;
 }
@@ -86,7 +87,6 @@ private:
 
     void updateCursor();
     void updateLayerHover();
-    void drawLayerHoverLabel(QPainter& aPainter) const;
     void updateZoomSlider();
     void updateZoomSliderGeometry();
     void setZoomFromSlider(int aScaleIndex);
@@ -125,6 +125,7 @@ private:
     MainViewSetting mViewSetting;
     CanvasMover mCanvasMover;
     QSlider* mZoomSlider;
+    QLabel* mLayerHoverLabel;
     bool mLayerHoverActive;
     bool mLayerPickerCacheDirty;
     QPoint mLayerHoverPosition;
