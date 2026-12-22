@@ -56,6 +56,7 @@ DEPENDPATH  += ..
 
 SOURCES += \
     Main.cpp \
+    CrashReporter.cpp \
     MainDisplayWidget.cpp \
     MainWindow.cpp \
     OnionSkinSetupDialog.cpp \
@@ -125,6 +126,7 @@ SOURCES += \
     MouseSetting.cpp
 
 HEADERS += \
+    CrashReporter.h \
     MainDisplayMode.h \
     MainDisplayWidget.h \
     MainWindow.h \
@@ -198,6 +200,8 @@ HEADERS += \
     tool/tool_PosePanel.h \
     MouseSettingDialog.h \
     MouseSetting.h
+
+win32:LIBS += -ldbghelp
 
 FORMS +=
 

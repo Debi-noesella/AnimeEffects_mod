@@ -20,6 +20,7 @@ add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE
     ../XCReport.h
     ../XCType.h
     CanvasMover.cpp CanvasMover.h
+    CrashReporter.cpp CrashReporter.h
     DriverHolder.cpp DriverHolder.h
     EasyDialog.cpp EasyDialog.h
     ExportDialog.cpp ExportDialog.h
@@ -124,6 +125,10 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     thr
     util
 )
+
+if(WIN32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE dbghelp)
+endif()
 
 install(TARGETS ${PROJECT_NAME}
     BUNDLE DESTINATION .

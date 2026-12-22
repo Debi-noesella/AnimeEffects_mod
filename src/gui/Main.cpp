@@ -10,6 +10,7 @@
 #include "ctrl/System.h"
 #include "gui/MainWindow.h"
 #include "gui/GUIResources.h"
+#include "gui/CrashReporter.h"
 #include "gui/MSVCBackTracer.h"
 #include "gui/LocaleDecider.h"
 #include "util/NetworkUtil.h"
@@ -126,6 +127,11 @@ int entryPoint(int argc, char* argv[]) {
     QCoreApplication::setOrganizationName("AnimeEffectsProject");
     QCoreApplication::setApplicationName("AnimeEffects");
 
+    CrashReporter crashReporter;
+    QString crashLogError;
+    if (!crashReporter.initialize(&crashLogError)) {
+        qWarning() << "Crash logging is unavailable:" << crashLogError;
+    }
 
     // language
     QScopedPointer<gui::LocaleDecider> locale(new gui::LocaleDecider());
