@@ -530,7 +530,7 @@ bool ObjectTree::serializeLayers(Serializer& aOut, const QVector<const ObjectNod
     return aOut.checkStream();
 }
 
-bool ObjectTree::deserializeLayers(Deserializer& aIn) {
+bool ObjectTree::deserializeLayers(Deserializer& aIn, ShaderHolder* aShaderHolder) {
     mTopNode.reset();
     if (!aIn.beginBlock("Layers__"))
         return aIn.errored("invalid signature of layer bundle");
@@ -543,7 +543,7 @@ bool ObjectTree::deserializeLayers(Deserializer& aIn) {
     FolderNode* root = new FolderNode("Imported layers");
     grabTopNode(root);
     for (int i = 0; i < nodeCount; ++i) {
-        if (!deserializeNode(aIn, root))
+        if (!deserializeNode(aIn, root, aShaderHolder))
             return false;
     }
 
@@ -552,7 +552,7 @@ bool ObjectTree::deserializeLayers(Deserializer& aIn) {
     return aIn.checkStream();
 }
 
-bool ObjectTree::deserializeNode(Deserializer& aIn, ObjectNode* aParent) {
+bool ObjectTree::deserializeNode(Deserializer& aIn, ObjectNode* aParent, ShaderHolder* aShaderHolder) {
     // check block begin
     if (!aIn.beginBlock("ObjNode_"))
         return aIn.errored("invalid signature of object node");
@@ -574,7 +574,7 @@ bool ObjectTree::deserializeNode(Deserializer& aIn, ObjectNode* aParent) {
         return aIn.errored("invalid child count");
 
     // create node
-    ObjectNode* node(createSerialNode(type));
+    ObjectNode* node(createSerialNode(type, aShaderHolder));
     if (!node)
         return aIn.errored("failed to create node");
 
@@ -611,7 +611,7 @@ bool ObjectTree::deserializeNode(Deserializer& aIn, ObjectNode* aParent) {
 
     // iterate children
     for (int i = 0; i < childCount; ++i) {
-        if (!deserializeNode(aIn, node))
+        if (!deserializeNode(aIn, node, aShaderHolder))
             return false;
     }
 
@@ -626,11 +626,11 @@ bool ObjectTree::deserializeNode(Deserializer& aIn, ObjectNode* aParent) {
     return aIn.checkStream();
 }
 
-ObjectNode* ObjectTree::createSerialNode(int aType) {
+ObjectNode* ObjectTree::createSerialNode(int aType, ShaderHolder* aShaderHolder) {
     ObjectNode* node = nullptr;
 
     if (aType == ObjectType_Layer) {
-        LayerNode* layer = new LayerNode(QString("no name"), mShaderHolder);
+        LayerNode* layer = new LayerNode(QString("no name"), aShaderHolder ? *aShaderHolder : mShaderHolder);
         layer->setVisibility(true);
         node = layer;
     } else if (aType == ObjectType_Folder) {

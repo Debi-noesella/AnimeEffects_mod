@@ -62,15 +62,15 @@ public:
     bool serialize(Serializer& aOut) const;
     bool deserialize(Deserializer& aIn);
     bool serializeLayers(Serializer& aOut, const QVector<const ObjectNode*>& aNodes) const;
-    bool deserializeLayers(Deserializer& aIn);
+    bool deserializeLayers(Deserializer& aIn, ShaderHolder* aShaderHolder = nullptr);
 
 private:
     ObjectNode* findNode(const util::TreePos& aPos);
     ObjectNode* eraseNode(const util::TreePos& aPos);
     void insertNode(const util::TreePos& aPos, ObjectNode* aNode);
     bool serializeNode(Serializer& aOut, const ObjectNode& aNode) const;
-    bool deserializeNode(Deserializer& aIn, ObjectNode* aParent);
-    ObjectNode* createSerialNode(int aType);
+    bool deserializeNode(Deserializer& aIn, ObjectNode* aParent, ShaderHolder* aShaderHolder = nullptr);
+    ObjectNode* createSerialNode(int aType, ShaderHolder* aShaderHolder = nullptr);
 
     util::LifeLink mLifeLink;
     QScopedPointer<ObjectNode> mTopNode;

@@ -23,6 +23,7 @@ public:
     bool loadLayers(
         const QString& aPath,
         core::Project& aProject,
+        core::ShaderHolder& aShaderHolder,
         const gl::DeviceInfo& aGLDeviceInfo,
         util::IProgressReporter& aReporter
     );
@@ -35,7 +36,8 @@ private:
         core::Project& aProject,
         const gl::DeviceInfo& aGLDeviceInfo,
         util::IProgressReporter& aReporter,
-        bool aLoadLayers
+        bool aLoadLayers,
+        core::ShaderHolder* aShaderHolder
     );
     bool readHeader(util::LEStreamReader& aReader);
     bool readGlobalBlock(util::LEStreamReader& aReader, core::Project& aProject);

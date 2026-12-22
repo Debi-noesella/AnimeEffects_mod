@@ -495,7 +495,9 @@ void ObjectTreeWidget::importLayers() {
     ctrl::ProjectLoader loader;
     LayerImportReporter reporter;
     gl::Global::makeCurrent();
-    if (!loader.loadLayers(path, source, mViaPoint.glDeviceInfo(), reporter)) {
+    if (!loader.loadLayers(
+            path, source, mProject->objectTree().shaderHolder(), mViaPoint.glDeviceInfo(), reporter
+        )) {
         QMessageBox::warning(
             this,
             tr("Import Layers Error"),
