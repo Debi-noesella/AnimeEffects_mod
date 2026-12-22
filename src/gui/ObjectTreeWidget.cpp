@@ -22,9 +22,12 @@
 #include <utility>
 #include <vector>
 #include "ctrl/Exporter.h"
+#include "ctrl/ProjectLoader.h"
+#include "ctrl/ProjectSaver.h"
 #include "ctrl/TimeLineEditor.h"
 #include "ctrl/TimeLineUtil.h"
 #include "qmessagebox.h"
+#include "gl/Global.h"
 #include "util/TreeUtil.h"
 #include "util/LinkPointer.h"
 #include "cmnd/ScopedMacro.h"
@@ -193,6 +196,66 @@ public:
 
 private:
     std::vector<std::pair<core::ObjectNode*, bool>> mVisibility;
+};
+
+class LayerImportReporter: public util::IProgressReporter {
+public:
+    void setSection(const QString&) override {}
+    void setMaximum(int) override {}
+    void setProgress(int) override {}
+    bool wasCanceled() const override { return false; }
+};
+
+class ImportedResourceTreeCommand: public cmnd::Stable {
+public:
+    ImportedResourceTreeCommand(
+        core::ResourceHolder& aHolder, const core::ResourceHolder::ImageTree& aTree, int aIndex
+    ): mHolder(aHolder), mTree(aTree), mIndex(aIndex), mAttached(false) {}
+
+    ~ImportedResourceTreeCommand() {
+        if (!mAttached)
+            delete mTree.topNode;
+    }
+
+    void exec() override { redo(); }
+    void undo() override {
+        mHolder.removeImageTree(mIndex);
+        mAttached = false;
+    }
+    void redo() override {
+        mHolder.insertImageTree(mTree, mIndex);
+        mAttached = true;
+    }
+
+private:
+    core::ResourceHolder& mHolder;
+    core::ResourceHolder::ImageTree mTree;
+    int mIndex;
+    bool mAttached;
+};
+
+class ImportedResourcesNotifier: public cmnd::Listener {
+public:
+    ImportedResourcesNotifier(ViaPoint& aViaPoint, core::Project& aProject):
+        mViaPoint(aViaPoint), mProject(aProject), mEvent(aProject) {
+        mEvent.setType(core::ResourceEvent::Type_AddTree);
+    }
+
+    void setRoot(img::ResourceNode& aNode) { mEvent.setRoot(aNode); }
+    void onExecuted() override { notify(false); }
+    void onUndone() override { notify(true); }
+    void onRedone() override { notify(false); }
+
+private:
+    void notify(bool aIsUndo) {
+        mProject.onResourceModified(mEvent, aIsUndo);
+        if (mViaPoint.resourceDialog())
+            mViaPoint.resourceDialog()->refreshResources();
+    }
+
+    ViaPoint& mViaPoint;
+    core::Project& mProject;
+    core::ResourceEvent mEvent;
 };
 } // namespace
 
@@ -366,6 +429,156 @@ void ObjectTreeWidget::selectNode(core::ObjectNode* aNode) {
     }
     scrollToItem(targetItem);
     onSelectionChanged(aNode);
+}
+
+void ObjectTreeWidget::exportSelectedLayers() {
+    if (!mProject)
+        return;
+
+    QSet<const core::ObjectNode*> selectedNodes;
+    for (QTreeWidgetItem* item : selectedItems()) {
+        const obj::Item* objectItem = obj::Item::cast(item);
+        if (objectItem && !objectItem->isTopNode())
+            selectedNodes.insert(&objectItem->node());
+    }
+
+    QVector<const core::ObjectNode*> roots;
+    for (QTreeWidgetItemIterator it(this); *it; ++it) {
+        const obj::Item* objectItem = obj::Item::cast(*it);
+        if (!objectItem || objectItem->isTopNode())
+            continue;
+        const core::ObjectNode* node = &objectItem->node();
+        if (!selectedNodes.contains(node))
+            continue;
+
+        bool selectedAncestor = false;
+        for (const core::ObjectNode* parent = node->parent(); parent; parent = parent->parent()) {
+            if (selectedNodes.contains(parent)) {
+                selectedAncestor = true;
+                break;
+            }
+        }
+        if (!selectedAncestor)
+            roots.push_back(node);
+    }
+
+    if (roots.isEmpty()) {
+        QMessageBox::information(this, tr("Export Selected Layers"), tr("Select one or more layers or folders first."));
+        return;
+    }
+
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Export Selected Layers"), QString(), tr("AnimeEffects layer bundle (*.aelayers)")
+    );
+    if (path.isEmpty())
+        return;
+    if (QFileInfo(path).suffix().isEmpty())
+        path += ".aelayers";
+
+    ctrl::ProjectSaver saver;
+    if (!saver.saveLayers(path, *mProject, roots))
+        QMessageBox::warning(this, tr("Export Layers Error"), saver.log());
+}
+
+void ObjectTreeWidget::importLayers() {
+    if (!mProject)
+        return;
+
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Import Layers"), QString(), tr("AnimeEffects layer bundle (*.aelayers)")
+    );
+    if (path.isEmpty())
+        return;
+
+    core::Project source(QString(), mProject->animator(), nullptr);
+    source.resourceHolder().setRootPath(QFileInfo(path).path());
+    ctrl::ProjectLoader loader;
+    LayerImportReporter reporter;
+    gl::Global::makeCurrent();
+    if (!loader.loadLayers(path, source, mViaPoint.glDeviceInfo(), reporter)) {
+        QMessageBox::warning(
+            this,
+            tr("Import Layers Error"),
+            tr("The layer bundle could not be loaded. If it contains bones linked to other layers, include those layers in the export selection.\n\n%1")
+                .arg(loader.log().join("\n"))
+        );
+        return;
+    }
+
+    core::ObjectNode* sourceRoot = source.objectTree().topNode();
+    core::ObjectNode* destinationRoot = mProject->objectTree().topNode();
+    obj::Item* destinationItem = obj::Item::cast(topLevelItem(0));
+    if (!sourceRoot || sourceRoot->children().empty() || !destinationRoot || !destinationItem) {
+        QMessageBox::warning(this, tr("Import Layers Error"), tr("The bundle contains no importable layers."));
+        return;
+    }
+
+    const int oldMaxFrame = mProject->attribute().maxFrame();
+    const int newMaxFrame = std::max(oldMaxFrame, source.attribute().maxFrame());
+    int treeIndex = static_cast<int>(destinationRoot->children().size());
+    int itemIndex = destinationItem->childCount();
+
+    cmnd::ScopedMacro macro(mProject->commandStack(), tr("Import layers"));
+    auto treeNotifier = new core::ObjectTreeNotifier(*mProject);
+    treeNotifier->event().setType(core::ObjectTreeEvent::Type_Add);
+    macro.grabListener(treeNotifier);
+    macro.grabListener(new obj::RestructureNotifier(*this));
+
+    QVector<core::ResourceHolder::ImageTree> importedResources;
+    while (!source.resourceHolder().imageTrees().empty())
+        importedResources.push_back(source.resourceHolder().popImageTree());
+    std::reverse(importedResources.begin(), importedResources.end());
+    if (!importedResources.isEmpty()) {
+        auto resourceNotifier = new ImportedResourcesNotifier(mViaPoint, *mProject);
+        resourceNotifier->setRoot(*importedResources.front().topNode);
+        macro.grabListener(resourceNotifier);
+    }
+    int resourceIndex = static_cast<int>(mProject->resourceHolder().imageTrees().size());
+    for (auto resourceTree : importedResources) {
+        resourceTree.filePath.clear();
+        mProject->commandStack().push(
+            new ImportedResourceTreeCommand(mProject->resourceHolder(), resourceTree, resourceIndex++)
+        );
+    }
+
+    while (!sourceRoot->children().empty()) {
+        core::ObjectNode* node = sourceRoot->children().popFront();
+        treeNotifier->event().pushTarget(destinationRoot, *node);
+        mProject->commandStack().push(new cmnd::GrabNewObject<core::ObjectNode>(node));
+        mProject->commandStack().push(
+            new cmnd::InsertTree<core::ObjectNode>(&destinationRoot->children(), treeIndex++, node)
+        );
+
+        obj::Item* item = node->canHoldChild() ? createFolderItem(*node) : createFileItem(*node);
+        if (node->canHoldChild())
+            addItemRecursive(item, node);
+        mProject->commandStack().push(new cmnd::GrabNewObject<obj::Item>(item));
+        mProject->commandStack().push(new obj::InsertItem(*destinationItem, itemIndex++, *item));
+    }
+
+    if (newMaxFrame != oldMaxFrame) {
+        core::Project* project = mProject.get();
+        mProject->commandStack().push(new cmnd::Delegatable(
+            [=]() {
+                project->attribute().setMaxFrame(newMaxFrame);
+                auto event = core::ProjectEvent::maxFrameChangeEvent(*project);
+                project->onProjectAttributeModified(event, false);
+                if (mViaPoint.mainMenuBar()) {
+                    mViaPoint.mainMenuBar()->onProjectAttributeUpdated();
+                    mViaPoint.mainMenuBar()->onVisualUpdated();
+                }
+            },
+            [=]() {
+                project->attribute().setMaxFrame(oldMaxFrame);
+                auto event = core::ProjectEvent::maxFrameChangeEvent(*project);
+                project->onProjectAttributeModified(event, true);
+                if (mViaPoint.mainMenuBar()) {
+                    mViaPoint.mainMenuBar()->onProjectAttributeUpdated();
+                    mViaPoint.mainMenuBar()->onVisualUpdated();
+                }
+            }
+        ));
+    }
 }
 
 void ObjectTreeWidget::notifyViewUpdated() {

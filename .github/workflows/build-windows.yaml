@@ -6,6 +6,7 @@ on:
       - mod-152b
       - mod-152c
       - mod-152d
+      - import_export_test
   workflow_dispatch:
 
 jobs:

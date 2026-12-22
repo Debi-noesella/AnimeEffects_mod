@@ -32,6 +32,8 @@ public:
     void setProject(core::Project* aProject);
     core::ObjectNode* findSelectingRepresentNode();
     void selectNode(core::ObjectNode* aNode);
+    void importLayers();
+    void exportSelectedLayers();
 
 public:
     // signals

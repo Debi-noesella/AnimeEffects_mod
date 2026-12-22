@@ -11,9 +11,13 @@ class ProjectSaver {
 public:
     ProjectSaver();
     bool save(const QString& aFilePath, const core::Project& aProject);
+    bool saveLayers(const QString& aFilePath, const core::Project& aProject,
+                    const QVector<const core::ObjectNode*>& aNodes);
     QString log() const { return mLog; }
 
 private:
+    bool saveFile(const QString& aFilePath, const core::Project& aProject,
+                  const QVector<const core::ObjectNode*>* aNodes);
     bool writeHeader(util::StreamWriter& aWriter);
     bool writeGlobalBlock(util::StreamWriter& aWriter, const core::Project& aProject);
     QString mLog;

@@ -19,6 +19,7 @@ public:
 
     void setProject(core::Project* aProject);
     void updateResourcePath();
+    void refreshResources();
 
     bool hasValidNode() const;
     const NodeList& nodeList() const { return mNodeList; }

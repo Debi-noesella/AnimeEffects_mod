@@ -124,6 +124,11 @@ void ResourceTreeWidget::load(const QString& aFileName) {
     updater.load(*this, aFileName);
 }
 
+void ResourceTreeWidget::refreshResources() {
+    if (mProject)
+        resetTreeView(mProject->resourceHolder());
+}
+
 void ResourceTreeWidget::resetTreeView(core::ResourceHolder& aHolder) {
     this->clear();
     mHolder = &aHolder;

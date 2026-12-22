@@ -17,6 +17,25 @@ bool ProjectLoader::load(
     const gl::DeviceInfo& aGLDeviceInfo,
     util::IProgressReporter& aReporter
 ) {
+    return loadFile(aPath, aProject, aGLDeviceInfo, aReporter, false);
+}
+
+bool ProjectLoader::loadLayers(
+    const QString& aPath,
+    core::Project& aProject,
+    const gl::DeviceInfo& aGLDeviceInfo,
+    util::IProgressReporter& aReporter
+) {
+    return loadFile(aPath, aProject, aGLDeviceInfo, aReporter, true);
+}
+
+bool ProjectLoader::loadFile(
+    const QString& aPath,
+    core::Project& aProject,
+    const gl::DeviceInfo& aGLDeviceInfo,
+    util::IProgressReporter& aReporter,
+    bool aLoadLayers
+) {
     XC_DEBUG_REPORT() << "project path =" << aPath;
     std::ifstream file(aPath.toLocal8Bit(), /*std::ios::in |*/ std::ios::binary);
 
@@ -91,7 +110,10 @@ bool ProjectLoader::load(
     deserializer.reportCurrent();
 
     // object tree block
-    if (!aProject.objectTree().deserialize(deserializer)) {
+    const bool treeLoaded = aLoadLayers
+        ? aProject.objectTree().deserializeLayers(deserializer)
+        : aProject.objectTree().deserialize(deserializer);
+    if (!treeLoaded) {
         QString log = "Failed to read object tree block. : ";
         for (auto scope : deserializer.logScopes()) {
             log += scope + "/";

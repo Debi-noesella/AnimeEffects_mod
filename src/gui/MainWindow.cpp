@@ -947,6 +947,20 @@ void MainWindow::onSaveProjectAsTriggered() {
     }
 }
 
+void MainWindow::onImportLayersTriggered() {
+    if (mCurrent) {
+        EventSuspender suspender(*mMainDisplay, *mTarget);
+        mTarget->objectTreeWidget().importLayers();
+    }
+}
+
+void MainWindow::onExportSelectedLayersTriggered() {
+    if (mCurrent) {
+        EventSuspender suspender(*mMainDisplay, *mTarget);
+        mTarget->objectTreeWidget().exportSelectedLayers();
+    }
+}
+
 void MainWindow::onCloseProjectTriggered() {
     if (mCurrent) {
         // Sneaky potential crash

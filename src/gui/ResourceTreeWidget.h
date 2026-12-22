@@ -25,6 +25,7 @@ public:
     void setProject(core::Project* aProject);
 
     void load(const QString& aFileName);
+    void refreshResources();
     void updateTreeRootName(core::ResourceHolder& aHolder);
     void onReloadActionTriggered(bool aIsTriggered);
     void onWatchTriggered(bool aIsTriggered);

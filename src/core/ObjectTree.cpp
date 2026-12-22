@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <functional>
+#include <QSet>
 #include "util/LinkPointer.h"
 #include "util/TreeUtil.h"
 #include "cmnd/Stable.h"
@@ -454,6 +455,100 @@ bool ObjectTree::deserialize(Deserializer& aIn) {
     aIn.popLogScope();
 
     // end
+    return aIn.checkStream();
+}
+
+bool ObjectTree::serializeLayers(Serializer& aOut, const QVector<const ObjectNode*>& aNodes) const {
+    static const std::array<uint8, 8> kSignature = {'L', 'a', 'y', 'e', 'r', 's', '_', '_'};
+    const ObjectNode* projectRoot = topNode();
+    if (aNodes.isEmpty() || !projectRoot)
+        return false;
+
+    QSet<const ObjectNode*> included;
+    for (const ObjectNode* node : aNodes) {
+        if (!node)
+            return false;
+        included.insert(node);
+        for (const ObjectNode* parent = node->parent(); parent && parent != projectRoot; parent = parent->parent())
+            included.insert(parent);
+
+        if (node->canHoldChild()) {
+            ObjectNode::ConstIterator iterator(node);
+            while (iterator.hasNext())
+                included.insert(iterator.next());
+        }
+    }
+
+    QVector<const ObjectNode*> roots;
+    ObjectNode::ConstIterator iterator(projectRoot);
+    while (iterator.hasNext()) {
+        const ObjectNode* node = iterator.next();
+        if (included.contains(node) && (!node->parent() || node->parent() == projectRoot ||
+                                         !included.contains(node->parent()))) {
+            roots.push_back(node);
+        }
+    }
+    if (roots.isEmpty())
+        return false;
+
+    std::function<bool(const ObjectNode&)> serializeFragment = [&](const ObjectNode& node) {
+        static const std::array<uint8, 8> nodeSignature = {'O', 'b', 'j', 'N', 'o', 'd', 'e', '_'};
+        auto pos = aOut.beginBlock(nodeSignature);
+        aOut.write((int)node.type());
+
+        int childCount = 0;
+        if (node.canHoldChild()) {
+            for (const ObjectNode* child : node.children()) {
+                if (included.contains(child))
+                    ++childCount;
+            }
+        }
+        aOut.write(childCount);
+        aOut.writeID(&node);
+        if (!node.serialize(aOut))
+            return false;
+        aOut.endBlock(pos);
+        if (aOut.failure())
+            return false;
+
+        if (node.canHoldChild()) {
+            for (const ObjectNode* child : node.children()) {
+                if (included.contains(child) && !serializeFragment(*child))
+                    return false;
+            }
+        }
+        return !aOut.failure();
+    };
+
+    auto pos = aOut.beginBlock(kSignature);
+    aOut.write(roots.size());
+    for (const ObjectNode* node : roots) {
+        if (!serializeFragment(*node))
+            return false;
+    }
+    aOut.endBlock(pos);
+    return aOut.checkStream();
+}
+
+bool ObjectTree::deserializeLayers(Deserializer& aIn) {
+    mTopNode.reset();
+    if (!aIn.beginBlock("Layers__"))
+        return aIn.errored("invalid signature of layer bundle");
+
+    int nodeCount = 0;
+    aIn.read(nodeCount);
+    if (nodeCount <= 0)
+        return aIn.errored("invalid layer count");
+
+    FolderNode* root = new FolderNode("Imported layers");
+    grabTopNode(root);
+    for (int i = 0; i < nodeCount; ++i) {
+        if (!deserializeNode(aIn, root))
+            return false;
+    }
+
+    if (!aIn.endBlock())
+        return aIn.errored("invalid end of layer bundle");
     return aIn.checkStream();
 }
 

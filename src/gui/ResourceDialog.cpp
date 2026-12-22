@@ -77,6 +77,8 @@ void ResourceDialog::updateResourcePath() {
     }
 }
 
+void ResourceDialog::refreshResources() { mTree->refreshResources(); }
+
 bool ResourceDialog::hasValidNode() const { return this->result() == QDialog::Accepted && !mNodeList.isEmpty(); }
 
 void ResourceDialog::onAddResourceTriggered(bool) {

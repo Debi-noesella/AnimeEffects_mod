@@ -7,6 +7,22 @@ namespace ctrl {
 ProjectSaver::ProjectSaver(): mLog() {}
 
 bool ProjectSaver::save(const QString& aFilePath, const core::Project& aProject) {
+    return saveFile(aFilePath, aProject, nullptr);
+}
+
+bool ProjectSaver::saveLayers(
+    const QString& aFilePath, const core::Project& aProject, const QVector<const core::ObjectNode*>& aNodes
+) {
+    if (aNodes.isEmpty()) {
+        mLog = "No layers were selected.";
+        return false;
+    }
+    return saveFile(aFilePath, aProject, &aNodes);
+}
+
+bool ProjectSaver::saveFile(
+    const QString& aFilePath, const core::Project& aProject, const QVector<const core::ObjectNode*>* aNodes
+) {
     std::ofstream file(aFilePath.toLocal8Bit(), std::ios::out | std::ios::binary);
 
     if (file.fail()) {
@@ -34,7 +50,10 @@ bool ProjectSaver::save(const QString& aFilePath, const core::Project& aProject)
     }
 
     // write object tree
-    if (!aProject.objectTree().serialize(serializer)) {
+    const bool treeSaved = aNodes
+        ? aProject.objectTree().serializeLayers(serializer, *aNodes)
+        : aProject.objectTree().serialize(serializer);
+    if (!treeSaved) {
         mLog = "Failed to write object tree block.";
         return false;
     }

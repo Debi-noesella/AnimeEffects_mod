@@ -20,10 +20,23 @@ public:
         const gl::DeviceInfo& aGLDeviceInfo,
         util::IProgressReporter& aReporter
     );
+    bool loadLayers(
+        const QString& aPath,
+        core::Project& aProject,
+        const gl::DeviceInfo& aGLDeviceInfo,
+        util::IProgressReporter& aReporter
+    );
 
     const QStringList& log() const { return mLog; }
 
 private:
+    bool loadFile(
+        const QString& aPath,
+        core::Project& aProject,
+        const gl::DeviceInfo& aGLDeviceInfo,
+        util::IProgressReporter& aReporter,
+        bool aLoadLayers
+    );
     bool readHeader(util::LEStreamReader& aReader);
     bool readGlobalBlock(util::LEStreamReader& aReader, core::Project& aProject);
     QStringList mLog;

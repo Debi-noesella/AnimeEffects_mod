@@ -61,6 +61,8 @@ public:
 
     bool serialize(Serializer& aOut) const;
     bool deserialize(Deserializer& aIn);
+    bool serializeLayers(Serializer& aOut, const QVector<const ObjectNode*>& aNodes) const;
+    bool deserializeLayers(Deserializer& aIn);
 
 private:
     ObjectNode* findNode(const util::TreePos& aPos);

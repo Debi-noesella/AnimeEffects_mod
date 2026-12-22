@@ -60,6 +60,8 @@ public:
     void onOpenRecentTriggered(QString aFileName);
     void onSaveProjectTriggered();
     void onSaveProjectAsTriggered();
+    void onImportLayersTriggered();
+    void onExportSelectedLayersTriggered();
     void onCloseProjectTriggered();
     void onExportTriggered();
     void onExportImageSeqTriggered(const QString& aSuffix);
