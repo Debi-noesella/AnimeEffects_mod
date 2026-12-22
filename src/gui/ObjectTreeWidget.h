@@ -31,6 +31,7 @@ public:
 
     void setProject(core::Project* aProject);
     core::ObjectNode* findSelectingRepresentNode();
+    void selectNode(core::ObjectNode* aNode);
 
 public:
     // signals

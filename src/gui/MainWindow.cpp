@@ -263,6 +263,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         objTree.onSelectionChanged.connect(&driver, &DriverHolder::onSelectionChanged);
         objTree.onSelectionChanged.connect(mProperty, &PropertyWidget::onSelectionChanged);
         objTree.onSelectionChanged.connect(&timeLine, &TimeLineWidget::onSelectionChanged);
+        disp.onLayerSelectionRequested.connect(&objTree, &ObjectTreeWidget::selectNode);
 
         objTree.onTreeViewUpdated.connect(&timeLine, &TimeLineWidget::onTreeViewUpdated);
         objTree.onScrollUpdated.connect(&timeLine, &TimeLineWidget::onScrollUpdated);

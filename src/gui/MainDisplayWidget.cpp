@@ -810,6 +810,29 @@ bool MainDisplayWidget::eventFilter(QObject* aObject, QEvent* aEvent) {
 }
 
 void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
+    if (aEvent->button() == Qt::LeftButton && aEvent->modifiers().testFlag(Qt::AltModifier)) {
+        mLayerHoverActive = true;
+        mLayerHoverPosition = aEvent->pos();
+        mHoveredLayerName.clear();
+        mLayerHoverLabel->hide();
+
+        if (mProject && mDriver && mRenderInfo && isValid()) {
+            makeCurrent();
+            core::LayerNode* layer = mProject->objectTree().pickLayerAt(
+                QVector2D(aEvent->pos()), mRenderInfo->camera, mRenderInfo->time, mLayerPickerCacheDirty
+            );
+            mLayerPickerCacheDirty = false;
+            if (layer) {
+                mHoveredLayerName = layer->name();
+                onLayerSelectionRequested(layer);
+            }
+            doneCurrent();
+        }
+        aEvent->accept();
+        updateRender();
+        return;
+    }
+
     if (mRenderInfo) {
         if (mAbstractCursor.setMousePress(aEvent, mRenderInfo->camera)) {
             if (aEvent->button() == Qt::LeftButton && aEvent->modifiers().testFlag(Qt::ControlModifier) &&

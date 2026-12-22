@@ -3,6 +3,8 @@
 #include <QScrollBar>
 #include <QDragMoveEvent>
 #include <QModelIndexList>
+#include <QSignalBlocker>
+#include <QTreeWidgetItemIterator>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QComboBox>
@@ -337,6 +339,33 @@ core::ObjectNode* ObjectTreeWidget::findSelectingRepresentNode() {
         }
     }
     return node;
+}
+
+void ObjectTreeWidget::selectNode(core::ObjectNode* aNode) {
+    if (!aNode)
+        return;
+
+    QTreeWidgetItem* targetItem = nullptr;
+    for (QTreeWidgetItemIterator itr(this); *itr; ++itr) {
+        obj::Item* item = obj::Item::cast(*itr);
+        if (item && !item->isTopNode() && &item->node() == aNode) {
+            targetItem = item;
+            break;
+        }
+    }
+    if (!targetItem)
+        return;
+
+    for (QTreeWidgetItem* parent = targetItem->parent(); parent; parent = parent->parent())
+        parent->setExpanded(true);
+    {
+        const QSignalBlocker blocker(this);
+        clearSelection();
+        setCurrentItem(targetItem);
+        targetItem->setSelected(true);
+    }
+    scrollToItem(targetItem);
+    onSelectionChanged(aNode);
 }
 
 void ObjectTreeWidget::notifyViewUpdated() {

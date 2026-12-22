@@ -62,6 +62,7 @@ public:
     void onViewSettingChanged(const MainViewSetting&);
     void onProjectAttributeUpdated();
     util::Signaler<void(int)> onFFDBrushRadiusAdjust;
+    util::Signaler<void(core::ObjectNode*)> onLayerSelectionRequested;
 
 private:
     class GLContextAccessor: public gl::ContextAccessor {
