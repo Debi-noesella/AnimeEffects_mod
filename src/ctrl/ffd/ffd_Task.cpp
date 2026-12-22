@@ -38,7 +38,9 @@ namespace ffd {
         mUseBlur(),
         mFocusIndex(-1),
         mDragIndex(-1),
-        mDragMove() {
+        mDragMove(),
+        mHullWeights(nullptr),
+        mHullWeightCount(0) {
         // GLint val;
         // glGetIntegerv(GL_MAX_TEXTURE_SIZE, &val);
         // qDebug() << val;
@@ -47,6 +49,13 @@ namespace ffd {
     void Task::setType(Type aType) { mType = aType; }
 
     void Task::setDragIndex(int aIndex) { mDragIndex = aIndex; }
+
+    void Task::setHullWeights(const GLfloat* aWeights, int aCount) {
+        XC_ASSERT(aCount >= 0);
+        XC_ASSERT(aCount == 0 || aWeights);
+        mHullWeights = aWeights;
+        mHullWeightCount = aCount;
+    }
 
     void Task::resetDst(int aVtxCount) {
         XC_ASSERT(aVtxCount > 0);
@@ -140,6 +149,12 @@ namespace ffd {
             program.setAttributeBuffer("inWorldPosition", mMeshTransformer.positions(), GL_FLOAT, 3);
             program.setAttributeBuffer("inXArrow", mMeshTransformer.xArrows(), GL_FLOAT, 3);
             program.setAttributeBuffer("inYArrow", mMeshTransformer.yArrows(), GL_FLOAT, 3);
+            const bool useHullWeights = mParam.hullVertices && mParam.softSelection;
+            if (useHullWeights) {
+                XC_ASSERT(mHullWeightCount == mSrcMesh.count());
+                program.setAttributeArray("inHullWeight", mHullWeights, mHullWeightCount);
+            }
+            program.setUniformValue("uUseHullWeight", useHullWeights);
             program.setUniformValue("uFocusPosition", mBrushCenter);
             program.setUniformValue("uBrushVel", mBrushVel);
             program.setUniformValue("uBrushRadius", (float)mParam.softRadius);

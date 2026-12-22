@@ -4,6 +4,7 @@
 #include "ctrl/TimeLineUtil.h"
 #include "ctrl/CmndName.h"
 #include "ctrl/ffd/ffd_DragMode.h"
+#include <cmath>
 
 namespace {
 static const float kFocusRadius = 5.0f;
@@ -25,6 +26,7 @@ namespace ffd {
         mFocusTarget(),
         mFocusIndex(),
         mFocusPos(),
+        mHullWeights(),
         mCommandRef(),
         mSoftCommandRef() {}
 
@@ -77,6 +79,7 @@ namespace ffd {
         mFocusTarget = nullptr;
         mFocusIndex = -1;
         mFocusPos = QVector2D();
+        mHullWeights.clear();
         mCommandRef = nullptr;
         mSoftCommandRef = nullptr;
     }
@@ -127,6 +130,20 @@ namespace ffd {
                 }
             }
         }
+
+        if (found && mParam.softSelection && mParam.hullVertices) {
+            const gl::Vector3* positions = mFocusTarget->task->dstMesh();
+            const int count = mFocusTarget->keyOwner.key->data().count();
+            const float radius = std::max(1.0f, (float)mParam.softRadius);
+            const float exponent = 2.0f + 2.0f * mParam.softHardness;
+            mHullWeights.resize(count);
+            for (int i = 0; i < count; ++i) {
+                const float distanceRate = std::min((positions[i].pos2D() - mFocusPos).length() / radius, 1.0f);
+                mHullWeights[i] = 1.0f - std::pow(distanceRate, exponent);
+            }
+        } else {
+            mHullWeights.clear();
+        }
         return found;
     }
 
@@ -154,6 +171,7 @@ namespace ffd {
             if (!softSelection) {
                 task->setDragIndex(mFocusIndex);
             }
+            task->setHullWeights(mHullWeights.constData(), mHullWeights.size());
 
             // write vertex positions
             task->writeSrc(node->timeLine()->current(), key->data().positions(), *mesh, mParam);

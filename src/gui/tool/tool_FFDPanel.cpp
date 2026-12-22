@@ -24,6 +24,7 @@ namespace tool {
         mEraseRadius(),
         mErasePressure(),
         mSoftSelection(),
+        mHullVertices(),
         mSoftRadius(),
         mSoftHardness() {
         this->setTitle(tr("Free Form Deform"));
@@ -136,6 +137,7 @@ namespace tool {
 
         mSoftRadius.reset(new SliderItem(tr("Radius"), this->palette(), this));
         mSoftRadius->setAttribute(util::Range(5, 1000), mParam.softRadius, 50);
+        mSoftRadius->enableVerticalDrag();
         mSoftRadius->connectOnChanged([=](int aValue) {
             this->mParam.softRadius = aValue;
             this->onParamUpdated(false);
@@ -150,6 +152,14 @@ namespace tool {
         );
         mSoftHardness->connect([=](int aIndex) {
             this->mParam.softHardness = aIndex;
+            this->onParamUpdated(false);
+        });
+
+        mHullVertices.reset(new CheckBoxItem(tr("Hull vertices"), this));
+        mHullVertices->setToolTip(tr("Keep the soft-selection influence attached to the original vertex hull."));
+        mHullVertices->setChecked(mParam.hullVertices);
+        mHullVertices->connect([=](bool aChecked) {
+            this->mParam.hullVertices = aChecked;
             this->onParamUpdated(false);
         });
     }
@@ -173,6 +183,7 @@ namespace tool {
         mSoftSelection->setVisible(showSoftSelection);
         mSoftRadius->setVisible(showSoftSelection && mParam.softSelection);
         mSoftHardness->setVisible(showSoftSelection && mParam.softSelection);
+        mHullVertices->setVisible(showSoftSelection && mParam.softSelection);
     }
 
     int FFDPanel::updateGeometry(const QPoint& aPos, int aWidth) {
@@ -190,6 +201,7 @@ namespace tool {
             if (mParam.softSelection) {
                 curPos.setY(mSoftRadius->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
                 curPos.setY(mSoftHardness->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
+                curPos.setY(mHullVertices->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
             }
         } else if (mParam.type == ctrl::FFDParam::Type_Pencil) {
             // hardness

@@ -42,6 +42,7 @@ namespace tool {
         void setValue(int aValue) { mSlider->setValue(aValue); }
         void connectOnChanged(const std::function<void(int)>& aValueChanged);
         void connectOnMoved(const std::function<void(int)>& aSliderMoved);
+        void enableVerticalDrag(int aPixelsPerStep = 2);
         int updateGeometry(const QPoint& aPos, int aWidth);
         void show() {
             mSlider->show();

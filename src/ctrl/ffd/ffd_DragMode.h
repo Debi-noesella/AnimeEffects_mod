@@ -6,6 +6,7 @@
 #include "ctrl/ffd/ffd_MoveVertices.h"
 #include "ctrl/ffd/ffd_Target.h"
 #include "ctrl/ffd/ffd_IMode.h"
+#include <QVector>
 
 namespace ctrl {
 namespace ffd {
@@ -33,6 +34,7 @@ namespace ffd {
         Target* mFocusTarget;
         int mFocusIndex;
         QVector2D mFocusPos;
+        QVector<GLfloat> mHullWeights;
         cmnd::ModifiableAssign<gl::Vector3>* mCommandRef;
         MoveVertices* mSoftCommandRef;
     };

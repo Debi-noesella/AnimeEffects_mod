@@ -20,7 +20,8 @@ public:
         focusRadius(1.0f),
         softSelection(false),
         softRadius(100),
-        softHardness(0) {}
+        softHardness(0),
+        hullVertices(false) {}
     Type type;
 
     // deformer
@@ -42,6 +43,7 @@ public:
     bool softSelection;
     int softRadius;
     int softHardness;
+    bool hullVertices;
 };
 
 } // namespace ctrl

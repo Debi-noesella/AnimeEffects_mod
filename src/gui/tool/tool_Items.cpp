@@ -1,9 +1,56 @@
 #include "XC.h"
 #include "gui/tool/tool_Items.h"
 #include "gui/tool/tool_ItemTable.h"
+#include <QMouseEvent>
 
 namespace gui {
 namespace tool {
+
+    namespace {
+    class VerticalDragLabel: public QLabel {
+    public:
+        explicit VerticalDragLabel(QWidget* aParent): QLabel(aParent), mPixelsPerStep(0), mStartY(0), mStartValue(0) {
+            setMouseTracking(true);
+        }
+
+        void setVerticalDrag(int aPixelsPerStep, const std::function<void(int)>& aSetValue) {
+            mPixelsPerStep = aPixelsPerStep;
+            mSetValue = aSetValue;
+            setCursor(mPixelsPerStep > 0 ? Qt::SizeVerCursor : Qt::ArrowCursor);
+            setToolTip(mPixelsPerStep > 0 ? tr("Drag vertically to adjust") : QString());
+        }
+
+    protected:
+        void mousePressEvent(QMouseEvent* aEvent) override {
+            if (mPixelsPerStep > 0 && aEvent->button() == Qt::LeftButton) {
+                mStartY = aEvent->pos().y();
+                mStartValue = mValue();
+                aEvent->accept();
+                return;
+            }
+            QLabel::mousePressEvent(aEvent);
+        }
+
+        void mouseMoveEvent(QMouseEvent* aEvent) override {
+            if (mPixelsPerStep > 0 && (aEvent->buttons() & Qt::LeftButton)) {
+                const int delta = (mStartY - aEvent->pos().y()) / mPixelsPerStep;
+                mSetValue(mStartValue + delta);
+                aEvent->accept();
+                return;
+            }
+            QLabel::mouseMoveEvent(aEvent);
+        }
+
+    public:
+        std::function<int()> mValue;
+        std::function<void(int)> mSetValue;
+
+    private:
+        int mPixelsPerStep;
+        int mStartY;
+        int mStartValue;
+    };
+    } // namespace
 
     //-------------------------------------------------------------------------------------------------
     SingleOutItem::SingleOutItem(int aButtonCount, const QSize& aButtonSize, QWidget* aParent):
@@ -82,13 +129,16 @@ namespace tool {
         mLabel(), mSlider(), mText(aLabel) {
         XC_PTR_ASSERT(aParent);
 
-        mLabel = new QLabel(aParent);
+        auto label = new VerticalDragLabel(aParent);
+        mLabel = label;
         mLabel->setPalette(aPalette);
         mLabel->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
 
         mSlider = new QSlider(Qt::Horizontal, aParent);
         mSlider->setFocusPolicy(Qt::NoFocus);
         mSlider->connect(mSlider, &QSlider::valueChanged, [=](int aValue) { this->updateText(aValue); });
+        label->mValue = [=]() { return mSlider->value(); };
+        label->mSetValue = [=](int aValue) { mSlider->setValue(aValue); };
     }
 
     void SliderItem::setAttribute(const util::Range& aRange, int aValue, int aPageStep, int aStep) {
@@ -105,6 +155,12 @@ namespace tool {
 
     void SliderItem::connectOnMoved(const std::function<void(int)>& aSliderMoved) {
         mSlider->connect(mSlider, &QSlider::sliderMoved, aSliderMoved);
+    }
+
+    void SliderItem::enableVerticalDrag(int aPixelsPerStep) {
+        XC_ASSERT(aPixelsPerStep > 0);
+        auto label = static_cast<VerticalDragLabel*>(mLabel);
+        label->setVerticalDrag(aPixelsPerStep, [=](int aValue) { mSlider->setValue(aValue); });
     }
 
     int SliderItem::updateGeometry(const QPoint& aPos, int aWidth) {

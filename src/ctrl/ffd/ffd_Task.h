@@ -27,6 +27,7 @@ namespace ffd {
 
         void setType(Type aType);
         void setDragIndex(int aIndex); // for Dragger
+        void setHullWeights(const GLfloat* aWeights, int aCount);
 
         void resetDst(int aVtxCount);
         void writeSrc(
@@ -80,6 +81,8 @@ namespace ffd {
         int mFocusIndex;
         int mDragIndex;
         QVector2D mDragMove;
+        const GLfloat* mHullWeights;
+        int mHullWeightCount;
     };
 
 } // namespace ffd
