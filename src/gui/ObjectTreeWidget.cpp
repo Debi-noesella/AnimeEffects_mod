@@ -30,6 +30,7 @@
 #include "gl/Global.h"
 #include "util/TreeUtil.h"
 #include "util/LinkPointer.h"
+#include "util/MathUtil.h"
 #include "cmnd/ScopedMacro.h"
 #include "cmnd/BasicCommands.h"
 #include "core/LayerNode.h"
@@ -1213,8 +1214,12 @@ void ObjectTreeWidget::onObjectActionTriggered(bool) {
                 core::LayerNode* ptr =
                     new core::LayerNode(resNode->data().identifier(), mProject->objectTree().shaderHolder());
                 ptr->setVisibility(true);
+                ptr->setInitialRect(resNode->data().rect());
                 ptr->setDefaultImage(resNode->handle());
-                ptr->setDefaultPosture(QVector2D());
+                const QVector2D parentOffset = parent->parent() && parent->initialRect().isValid()
+                    ? util::MathUtil::getCenter(parent->initialRect())
+                    : QVector2D();
+                ptr->setDefaultPosture(resNode->data().center() - parentOffset);
                 ptr->setDefaultDepth(depth);
                 ptr->setDefaultOpacity(1.0f); // @todo support default opacity
 
