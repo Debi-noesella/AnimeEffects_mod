@@ -12,7 +12,11 @@ namespace bone {
     ):
         mProject(aProject), mTarget(aTarget), mKey(aKey), mEvent() {
         mEvent.setType(aType);
-        mEvent.pushTarget(mTarget, TimeKeyType_Bone, mProject.animator().currentFrame().get());
+        const auto& boneKeys = mTarget.timeLine()->map(TimeKeyType_Bone);
+        const int frame = boneKeys.value(aKey.frame()) == &aKey
+            ? aKey.frame()
+            : mProject.animator().currentFrame().get();
+        mEvent.pushTarget(mTarget, TimeKeyType_Bone, frame);
     }
 
     void Notifier::notify(bool aIsUndo) {

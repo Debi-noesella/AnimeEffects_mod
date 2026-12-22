@@ -181,16 +181,23 @@ void BoneEditor::createMode() {
 void BoneEditor::initializeKey(TimeLine& aLine) {
     const TimeLine::MapType& map = aLine.map(TimeKeyType_Bone);
     const int frame = mProject.animator().currentFrame().get();
+    const bool structuralEdit = mParam.mode == BoneEditMode_Create || mParam.mode == BoneEditMode_Delete;
 
     if (map.contains(frame)) {
-        // a key is exists
         mKeyOwner.key = static_cast<BoneKey*>(map.value(frame));
         XC_PTR_ASSERT(mKeyOwner.key);
         mKeyOwner.ownsKey = false;
-    } else {
-        // create new key
+    } else if (structuralEdit) {
         mKeyOwner.key = new BoneKey();
         mKeyOwner.ownsKey = true;
+    } else {
+        auto itr = map.upperBound(frame);
+        if (itr != map.begin()) {
+            --itr;
+            mKeyOwner.key = static_cast<BoneKey*>(itr.value());
+            XC_PTR_ASSERT(mKeyOwner.key);
+            mKeyOwner.ownsKey = false;
+        }
     }
 }
 
