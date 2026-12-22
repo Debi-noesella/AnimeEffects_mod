@@ -236,7 +236,7 @@ private:
 
 class ImportedResourcesNotifier: public cmnd::Listener {
 public:
-    ImportedResourcesNotifier(ViaPoint& aViaPoint, core::Project& aProject):
+    ImportedResourcesNotifier(gui::ViaPoint& aViaPoint, core::Project& aProject):
         mViaPoint(aViaPoint), mProject(aProject), mEvent(aProject) {
         mEvent.setType(core::ResourceEvent::Type_AddTree);
     }
@@ -253,7 +253,7 @@ private:
             mViaPoint.resourceDialog()->refreshResources();
     }
 
-    ViaPoint& mViaPoint;
+    gui::ViaPoint& mViaPoint;
     core::Project& mProject;
     core::ResourceEvent mEvent;
 };
