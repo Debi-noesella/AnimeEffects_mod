@@ -46,6 +46,9 @@ namespace tool {
         QScopedPointer<SingleOutItem> mEraseHardnessGroup;
         QScopedPointer<SliderItem> mEraseRadius;
         QScopedPointer<SliderItem> mErasePressure;
+        QScopedPointer<CheckBoxItem> mSoftSelection;
+        QScopedPointer<SliderItem> mSoftRadius;
+        QScopedPointer<SingleOutItem> mSoftHardness;
     };
 
 } // namespace tool

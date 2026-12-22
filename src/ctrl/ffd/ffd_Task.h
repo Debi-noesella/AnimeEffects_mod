@@ -21,7 +21,7 @@ namespace ffd {
     // You can set a same buffer to src and dst.
     class Task: public gl::Task {
     public:
-        enum Type { Type_Deformer, Type_Eraser, Type_Focuser, Type_Dragger, Type_TERM };
+        enum Type { Type_Deformer, Type_Eraser, Type_Focuser, Type_Dragger, Type_SoftDragger, Type_TERM };
 
         Task(TaskResource& aResource, core::MeshTransformerResource& aMeshRes);
 

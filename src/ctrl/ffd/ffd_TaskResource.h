@@ -14,7 +14,11 @@ namespace ffd {
         TaskResource();
 
         void setup(
-            const QString& aBrushPath, const QString& aEraserPath, const QString& aFocuserPath, const QString& aBlurPath
+            const QString& aBrushPath,
+            const QString& aEraserPath,
+            const QString& aFocuserPath,
+            const QString& aBlurPath,
+            const QString& aSoftDragPath
         );
 
         gl::EasyShaderProgram& program(int aType, int aHard);
@@ -22,14 +26,17 @@ namespace ffd {
 
         gl::EasyShaderProgram& blurProgram() { return mBlurProgram; }
         const gl::EasyShaderProgram& blurProgram() const { return mBlurProgram; }
+        gl::EasyShaderProgram& softDragProgram() { return mSoftDragProgram; }
 
     private:
         void loadFile(const QString& aPath, QString& aDstCode);
         void buildShader(gl::EasyShaderProgram& aProgram, const QString& aCode, int aType, int aHard);
         void buildBlurShader(gl::EasyShaderProgram& aProgram, const QString& aCode);
+        void buildSoftDragShader(gl::EasyShaderProgram& aProgram, const QString& aCode);
 
         gl::EasyShaderProgram mProgram[kVariation];
         gl::EasyShaderProgram mBlurProgram;
+        gl::EasyShaderProgram mSoftDragProgram;
     };
 
 } // namespace ffd

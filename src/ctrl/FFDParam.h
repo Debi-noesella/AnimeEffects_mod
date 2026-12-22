@@ -17,7 +17,10 @@ public:
         eraseHardness(1),
         eraseRadius(100),
         erasePressure(0.1f),
-        focusRadius(1.0f) {}
+        focusRadius(1.0f),
+        softSelection(false),
+        softRadius(100),
+        softHardness(0) {}
     Type type;
 
     // deformer
@@ -34,6 +37,11 @@ public:
 
     // focuser
     float focusRadius;
+
+    // soft selection for vertex dragging
+    bool softSelection;
+    int softRadius;
+    int softHardness;
 };
 
 } // namespace ctrl

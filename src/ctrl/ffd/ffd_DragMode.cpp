@@ -25,7 +25,8 @@ namespace ffd {
         mFocusTarget(),
         mFocusIndex(),
         mFocusPos(),
-        mCommandRef() {}
+        mCommandRef(),
+        mSoftCommandRef() {}
 
     void DragMode::updateParam(const FFDParam& aParam) { mParam = aParam; }
 
@@ -77,6 +78,7 @@ namespace ffd {
         mFocusIndex = -1;
         mFocusPos = QVector2D();
         mCommandRef = nullptr;
+        mSoftCommandRef = nullptr;
     }
 
     bool DragMode::executeFocusTask(const QVector2D& aPos) {
@@ -147,8 +149,11 @@ namespace ffd {
             XC_ASSERT(mesh->vertexCount() == key->data().count());
 
             // set task type
-            task->setType(Task::Type_Dragger);
-            task->setDragIndex(mFocusIndex);
+            const bool softSelection = mParam.softSelection;
+            task->setType(softSelection ? Task::Type_SoftDragger : Task::Type_Dragger);
+            if (!softSelection) {
+                task->setDragIndex(mFocusIndex);
+            }
 
             // write vertex positions
             task->writeSrc(node->timeLine()->current(), key->data().positions(), *mesh, mParam);
@@ -162,9 +167,57 @@ namespace ffd {
             // wait end of task
             task->finish();
 
-            assignDragging(task->dragMove());
+            if (softSelection) {
+                assignSoftDragging(task->dstMesh());
+            } else {
+                assignDragging(task->dragMove());
+            }
 
             mFocusPos += aMove;
+        }
+    }
+
+    void DragMode::assignSoftDragging(const gl::Vector3* aPositions) {
+        XC_PTR_ASSERT(mFocusTarget);
+        XC_PTR_ASSERT(aPositions);
+        cmnd::Stack& stack = mProject.commandStack();
+        const int frame = mProject.animator().currentFrame().get();
+
+        auto& target = *mFocusTarget;
+        auto node = target.node;
+        auto timeLine = node->timeLine();
+        FFDKey* key = target.keyOwner.key;
+        XC_PTR_ASSERT(timeLine);
+        XC_PTR_ASSERT(key);
+
+        if (!mSoftCommandRef || !stack.isModifiable(mSoftCommandRef)) {
+            cmnd::ScopedMacro macro(stack, CmndName::tr("Soft-select FFD vertices"));
+            auto notifier = new TimeLineUtil::Notifier(mProject);
+            macro.grabListener(notifier);
+            notifier->event().setType(target.keyOwner.owns() ? TimeLineEvent::Type_PushKey
+                                                              : TimeLineEvent::Type_ChangeKeyValue);
+            notifier->event().pushTarget(*node, TimeKeyType_FFD, frame);
+
+            if (target.keyOwner.owns()) {
+                target.keyOwner.pushOwnsKey(stack, *timeLine, frame);
+                key = target.keyOwner.key;
+            }
+
+            mSoftCommandRef = new MoveVertices();
+            mSoftCommandRef->push(new cmnd::AssignMemory(
+                key->data().positions(), aPositions, sizeof(gl::Vector3) * key->data().count()
+            ));
+            stack.push(mSoftCommandRef);
+        } else {
+            auto assign = mSoftCommandRef->assign(0);
+            XC_ASSERT(assign->size() == sizeof(gl::Vector3) * key->data().count());
+            XC_ASSERT(assign->target() == key->data().positions());
+            assign->modifyValue(aPositions);
+
+            TimeLineEvent event;
+            event.setType(TimeLineEvent::Type_ChangeKeyValue);
+            event.pushTarget(*node, TimeKeyType_FFD, frame);
+            mProject.onTimeLineModified(event, false);
         }
     }
 
@@ -212,6 +265,13 @@ namespace ffd {
     }
 
     void DragMode::renderQt(const core::RenderInfo& aInfo, QPainter& aPainter) {
+        if (mFocusing && mParam.softSelection) {
+            aPainter.setPen(QPen(QColor(255, 255, 255, 192), 1.0f, Qt::DashLine));
+            aPainter.setBrush(Qt::NoBrush);
+            const QVector2D center = aInfo.camera.toScreenPos(mFocusPos);
+            const float radius = aInfo.camera.toScreenLength((float)mParam.softRadius);
+            aPainter.drawEllipse(center.toPointF(), radius, radius);
+        }
         if (mFocusing) {
             aPainter.setPen(QPen(QColor(255, 255, 255, 255), 1.0f));
             aPainter.setBrush(QColor(64, 64, 255, 255));

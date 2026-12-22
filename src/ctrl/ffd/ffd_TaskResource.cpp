@@ -10,7 +10,11 @@ namespace ffd {
     TaskResource::TaskResource() {}
 
     void TaskResource::setup(
-        const QString& aBrushPath, const QString& aEraserPath, const QString& aFocuserPath, const QString& aBlurPath
+        const QString& aBrushPath,
+        const QString& aEraserPath,
+        const QString& aFocuserPath,
+        const QString& aBlurPath,
+        const QString& aSoftDragPath
     ) {
         // load brush shader
         {
@@ -45,6 +49,12 @@ namespace ffd {
             QString code;
             loadFile(aBlurPath, code);
             buildBlurShader(mBlurProgram, code);
+        }
+
+        {
+            QString code;
+            loadFile(aSoftDragPath, code);
+            buildSoftDragShader(mSoftDragProgram, code);
         }
     }
 
@@ -153,6 +163,26 @@ namespace ffd {
         // link shader
         if (!aProgram.link()) {
             XC_FATAL_ERROR("OpenGL Error", "Failed to link shader.", aProgram.log());
+        }
+        XC_ASSERT(ggl.glGetError() == GL_NO_ERROR);
+    }
+
+    void TaskResource::buildSoftDragShader(gl::EasyShaderProgram& aProgram, const QString& aCode) {
+        gl::Global::Functions& ggl = gl::Global::functions();
+        gl::ExtendShader source;
+        source.openFromTextVert(aCode);
+
+        if (!source.resolveVariation()) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to resolve soft-selection shader variation.", source.log());
+        }
+        if (!aProgram.setVertexSource(source)) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to compile soft-selection vertex shader.", aProgram.log());
+        }
+
+        static const GLchar* kVaryings[] = {"outPosition"};
+        ggl.glTransformFeedbackVaryings(aProgram.id(), 1, kVaryings, GL_SEPARATE_ATTRIBS);
+        if (!aProgram.link()) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to link soft-selection shader.", aProgram.log());
         }
         XC_ASSERT(ggl.glGetError() == GL_NO_ERROR);
     }

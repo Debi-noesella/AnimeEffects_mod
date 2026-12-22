@@ -22,7 +22,10 @@ namespace tool {
         mBlur(),
         mEraseHardnessGroup(),
         mEraseRadius(),
-        mErasePressure() {
+        mErasePressure(),
+        mSoftSelection(),
+        mSoftRadius(),
+        mSoftHardness() {
         this->setTitle(tr("Free Form Deform"));
         createBrush();
         updateTypeParam(mParam.type);
@@ -122,6 +125,33 @@ namespace tool {
             this->mParam.erasePressure = (float)aValue / kScale;
             this->onParamUpdated(false);
         });
+
+        mSoftSelection.reset(new CheckBoxItem(tr("Soft selection"), this));
+        mSoftSelection->setChecked(mParam.softSelection);
+        mSoftSelection->connect([=](bool aChecked) {
+            this->mParam.softSelection = aChecked;
+            this->updateTypeParam(this->mParam.type);
+            this->onParamUpdated(false);
+        });
+
+        mSoftRadius.reset(new SliderItem(tr("Radius"), this->palette(), this));
+        mSoftRadius->setAttribute(util::Range(5, 1000), mParam.softRadius, 50);
+        mSoftRadius->connectOnChanged([=](int aValue) {
+            this->mParam.softRadius = aValue;
+            this->onParamUpdated(false);
+        });
+
+        mSoftHardness.reset(new SingleOutItem(3, QSize(kButtonSpace, kButtonSpace), this));
+        mSoftHardness->setChoice(mParam.softHardness);
+        mSoftHardness->setToolTips(QStringList() << tr("Soft") << tr("Normal") << tr("Hard"));
+        mSoftHardness->setIcons(
+            QVector<QIcon>() << mResources.icon("hardness1") << mResources.icon("hardness2")
+                             << mResources.icon("hardness3")
+        );
+        mSoftHardness->connect([=](int aIndex) {
+            this->mParam.softHardness = aIndex;
+            this->onParamUpdated(false);
+        });
     }
 
     void FFDPanel::updateTypeParam(ctrl::FFDParam::Type aType) {
@@ -138,6 +168,11 @@ namespace tool {
         mEraseHardnessGroup->setVisible(showEraser);
         mEraseRadius->setVisible(showEraser);
         mErasePressure->setVisible(showEraser);
+
+        const bool showSoftSelection = aType == ctrl::FFDParam::Type_Drag;
+        mSoftSelection->setVisible(showSoftSelection);
+        mSoftRadius->setVisible(showSoftSelection && mParam.softSelection);
+        mSoftHardness->setVisible(showSoftSelection && mParam.softSelection);
     }
 
     int FFDPanel::updateGeometry(const QPoint& aPos, int aWidth) {
@@ -150,7 +185,13 @@ namespace tool {
         // type
         curPos.setY(mTypeGroup->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
 
-        if (mParam.type == ctrl::FFDParam::Type_Pencil) {
+        if (mParam.type == ctrl::FFDParam::Type_Drag) {
+            curPos.setY(mSoftSelection->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
+            if (mParam.softSelection) {
+                curPos.setY(mSoftRadius->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
+                curPos.setY(mSoftHardness->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
+            }
+        } else if (mParam.type == ctrl::FFDParam::Type_Pencil) {
             // hardness
             curPos.setY(mHardnessGroup->updateGeometry(curPos, itemWidth) + curPos.y() + 5);
             mRadiusAmountLabel->setGeometry(curPos.x(), curPos.y(), itemWidth - 76, 24);

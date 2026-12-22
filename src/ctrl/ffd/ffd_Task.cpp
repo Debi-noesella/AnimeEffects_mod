@@ -129,7 +129,29 @@ namespace ffd {
         mMeshBuffer.reserve(mSrcMesh.count());
         mMeshTransformer.callGL(*mSrcExpans, mMeshBuffer, mSrcOriginOffset, mSrcMesh);
 
-        if (mType != Type_Dragger) {
+        if (mType == Type_SoftDragger) {
+            gl::Global::Functions& ggl = gl::Global::functions();
+            gl::EasyShaderProgram& program = mResource.softDragProgram();
+
+            gl::Util::resetRenderState();
+            ggl.glEnable(GL_RASTERIZER_DISCARD);
+            program.bind();
+            program.setAttributeArray("inPosition", mSrcMesh.array(), mSrcMesh.count());
+            program.setAttributeBuffer("inWorldPosition", mMeshTransformer.positions(), GL_FLOAT, 3);
+            program.setAttributeBuffer("inXArrow", mMeshTransformer.xArrows(), GL_FLOAT, 3);
+            program.setAttributeBuffer("inYArrow", mMeshTransformer.yArrows(), GL_FLOAT, 3);
+            program.setUniformValue("uFocusPosition", mBrushCenter);
+            program.setUniformValue("uBrushVel", mBrushVel);
+            program.setUniformValue("uBrushRadius", (float)mParam.softRadius);
+            program.setUniformValue("uHardness", mParam.softHardness);
+            program.setUniformValue("uDividable", Constant::dividable());
+            ggl.glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER, 0, mOutMesh.id());
+            ggl.glBeginTransformFeedback(GL_POINTS);
+            ggl.glDrawArrays(GL_POINTS, 0, mSrcMesh.count());
+            ggl.glEndTransformFeedback();
+            program.release();
+            ggl.glDisable(GL_RASTERIZER_DISCARD);
+        } else if (mType != Type_Dragger) {
             gl::Global::Functions& ggl = gl::Global::functions();
             const int srcVtxCount = mSrcMesh.count();
             gl::EasyShaderProgram& program = selectShaderProgram();

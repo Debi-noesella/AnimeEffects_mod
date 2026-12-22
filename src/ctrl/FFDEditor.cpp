@@ -32,7 +32,8 @@ FFDEditor::FFDEditor(Project& aProject, DriverResources& aDriverResources, UILog
             "./data/shader/FreeFormDeformVert.glsl",
             "./data/shader/FFDEraseVert.glsl",
             "./data/shader/FFDFocusVertexVert.glsl",
-            "./data/shader/FFDBlurVert.glsl"
+            "./data/shader/FFDBlurVert.glsl",
+            "./data/shader/FFDSoftDragVert.glsl"
         );
     }
 

@@ -5,6 +5,7 @@ on:
       - mod-152
       - mod-152b
       - mod-152c
+      - mod-152d
   workflow_dispatch:
 
 jobs:
