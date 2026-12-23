@@ -69,7 +69,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         this->setFocusPolicy(Qt::NoFocus);
         this->setAcceptDrops(false);
         this->setTabShape(QTabWidget::Rounded);
-        this->setDockOptions(AnimatedDocks);
+        this->setDockOptions(AnimatedDocks | AllowTabbedDocks);
         this->setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
     }
 
@@ -140,7 +140,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         auto* dockWidget = new QDockWidget(this);
         dockWidget->setWindowTitle(tr("Animation Dock"));
         dockWidget->setFeatures(QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
-        dockWidget->setAllowedAreas(Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea);
+        dockWidget->setAllowedAreas(Qt::AllDockWidgetAreas);
         this->addDockWidget(Qt::BottomDockWidgetArea, dockWidget);
 
         mTarget = new TargetWidget(mViaPoint, mGUIResources, dockWidget, QSize(256, 256));
@@ -153,7 +153,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         auto* dockWidget = new QDockWidget(this);
         dockWidget->setWindowTitle(tr("Property Dock"));
         dockWidget->setFeatures(QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
-        dockWidget->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+        dockWidget->setAllowedAreas(Qt::AllDockWidgetAreas);
         this->addDockWidget(Qt::RightDockWidgetArea, dockWidget);
 
         mDockPropertyWidget = dockWidget;
@@ -196,7 +196,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         auto* dockWidget = new QDockWidget(tr("Layers Manager"), this);
         dockWidget->setObjectName(QStringLiteral("LayersManagerDock"));
         dockWidget->setFeatures(QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
-        dockWidget->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+        dockWidget->setAllowedAreas(Qt::AllDockWidgetAreas);
         this->addDockWidget(Qt::RightDockWidgetArea, dockWidget);
         this->tabifyDockWidget(mDockPropertyWidget, dockWidget);
 
@@ -214,6 +214,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         auto* dockWidget = new QDockWidget(this);
         dockWidget->setWindowTitle(tr("Tool Dock"));
         dockWidget->setFeatures(QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
+        dockWidget->setAllowedAreas(Qt::AllDockWidgetAreas);
         this->addDockWidget(Qt::LeftDockWidgetArea, dockWidget);
 
         mDockToolWidget = dockWidget;
