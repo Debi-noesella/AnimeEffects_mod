@@ -74,6 +74,9 @@ namespace prop {
                             ? 0.01
                             : 0.1;
                         setValue(value() + delta * singleStep() * precision);
+                        mTriggeredByArrows = true;
+                        emit editingFinished();
+                        mTriggeredByArrows = false;
                         mouseEvent->accept();
                         return true;
                     }
