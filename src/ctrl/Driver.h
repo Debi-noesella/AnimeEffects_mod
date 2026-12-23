@@ -44,6 +44,8 @@ public:
     void updateParam(const BoneParam& aParam);
     void updateParam(const PoseParam& aParam);
     void updateParam(const MeshParam& aParam);
+    bool copyImageMeshData();
+    bool pasteMeshData();
 
 private:
     void drawOutline(const core::RenderInfo& aRenderInfo, QPainter& aPainter);

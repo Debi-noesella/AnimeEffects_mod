@@ -64,6 +64,8 @@ private:
     }
     void onModePanelPushed(ctrl::ToolType, bool);
     void onParamUpdated(bool aLayoutChanged);
+    void onCopyMeshDataRequested();
+    void onPasteMeshDataRequested();
 
     ViaPoint& mViaPoint;
     GUIResources& mResources;

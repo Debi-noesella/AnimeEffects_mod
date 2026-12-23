@@ -153,6 +153,7 @@ public:
 
         QJsonObject serializeToJson() const;
         bool deserializeFromJson(QJsonObject json);
+        bool copyFrom(const LayerMesh& aSource);
 
         const VtxList& vertices() const { return mVertices; }
         const EdgeList& edges() const { return mEdges; }

@@ -311,4 +311,16 @@ void Driver::updateParam(const MeshParam& aParam) {
     ((MeshEditor*)mEditor.data())->updateParam(aParam);
 }
 
+bool Driver::copyImageMeshData() {
+    if (mToolType != ToolType_Mesh || !mEditor)
+        return false;
+    return static_cast<MeshEditor*>(mEditor.data())->copyImageMeshData();
+}
+
+bool Driver::pasteMeshData() {
+    if (mToolType != ToolType_Mesh || !mEditor)
+        return false;
+    return static_cast<MeshEditor*>(mEditor.data())->pasteMeshData();
+}
+
 } // namespace ctrl

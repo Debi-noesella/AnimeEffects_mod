@@ -47,6 +47,8 @@ ToolWidget::ToolWidget(
 
     mMeshPanel = new tool::MeshPanel(this, mResources);
     mMeshPanel->onParamUpdated.connect(this, &ToolWidget::onParamUpdated);
+    mMeshPanel->onCopyMeshDataRequested.connect(this, &ToolWidget::onCopyMeshDataRequested);
+    mMeshPanel->onPasteMeshDataRequested.connect(this, &ToolWidget::onPasteMeshDataRequested);
     mMeshPanel->hide();
 
     updateGeometry();
@@ -251,6 +253,18 @@ void ToolWidget::onParamUpdated(bool aLayoutChanged) {
             mDriver->updateParam(mMeshPanel->param());
             onVisualUpdated();
         }
+    }
+}
+
+void ToolWidget::onCopyMeshDataRequested() {
+    if (mDriver) {
+        mDriver->copyImageMeshData();
+    }
+}
+
+void ToolWidget::onPasteMeshDataRequested() {
+    if (mDriver) {
+        mDriver->pasteMeshData();
     }
 }
 

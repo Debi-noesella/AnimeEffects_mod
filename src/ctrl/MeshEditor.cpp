@@ -1,13 +1,56 @@
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QMimeData>
+#include "cmnd/BasicCommands.h"
+#include "cmnd/ScopedMacro.h"
+#include "core/ImageKey.h"
 #include "core/TimeKeyExpans.h"
+#include "core/TimeKeyGatherer.h"
 #include "core/ObjectNodeUtil.h"
 #include "ctrl/MeshEditor.h"
+#include "ctrl/CmndName.h"
+#include "gl/Global.h"
 #include "ctrl/mesh/mesh_CreateMode.h"
 #include "ctrl/mesh/mesh_DeleteMode.h"
+#include "ctrl/mesh/mesh_Notifier.h"
 #include "ctrl/mesh/mesh_SplitMode.h"
 
 using namespace core;
 
 namespace ctrl {
+
+namespace {
+const char* kMeshDataMimeType = "application/x-animeeffects-mesh-data";
+
+class CurrentGLContext {
+public:
+    CurrentGLContext() { gl::Global::makeCurrent(); }
+    ~CurrentGLContext() { gl::Global::doneCurrent(); }
+};
+
+bool hasSameMeshGeometry(const MeshKey::Data& aLeft, const MeshKey::Data& aRight) {
+    if (aLeft.vertexCount() != aRight.vertexCount() || aLeft.indexCount() != aRight.indexCount() ||
+        aLeft.originOffset() != aRight.originOffset()) {
+        return false;
+    }
+
+    for (int i = 0; i < aLeft.vertexCount(); ++i) {
+        const gl::Vector3& left = aLeft.positions()[i];
+        const gl::Vector3& right = aRight.positions()[i];
+        if (left.x != right.x || left.y != right.y || left.z != right.z) {
+            return false;
+        }
+    }
+
+    for (GLsizei i = 0; i < aLeft.indexCount(); ++i) {
+        if (aLeft.indices()[i] != aRight.indices()[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+}
 
 MeshEditor::MeshEditor(Project& aProject, UILogger& aUILogger):
     mProject(aProject), mUILogger(aUILogger), mParam(), mCurrent(), mTarget(), mKeyOwner() {}
@@ -52,6 +95,101 @@ void MeshEditor::updateParam(const MeshParam& aParam) {
     if (mCurrent) {
         mCurrent->updateParam(mParam);
     }
+}
+
+bool MeshEditor::copyImageMeshData() {
+    if (!mTarget || !mTarget->timeLine()) {
+        mUILogger.pushLog(UILog::tr("Select a layer before copying mesh data."), UILogType_Info);
+        return false;
+    }
+
+    TimeLine& line = *mTarget->timeLine();
+    const TimeInfo time = mProject.currentTimeInfo();
+    auto imageKey = static_cast<ImageKey*>(TimeKeyGatherer::findLastKey(line.map(TimeKeyType_Image), time.frame));
+    if (!imageKey) {
+        imageKey = static_cast<ImageKey*>(line.defaultKey(TimeKeyType_Image));
+    }
+    if (!imageKey) {
+        mUILogger.pushLog(UILog::tr("The layer has no image mesh to copy."), UILogType_Info);
+        return false;
+    }
+
+    CurrentGLContext context;
+    MeshKey meshData;
+    if (!meshData.data().copyFrom(imageKey->data().gridMesh())) {
+        mUILogger.pushLog(UILog::tr("The image mesh could not be copied."), UILogType_Warn);
+        return false;
+    }
+
+    auto mimeData = new QMimeData();
+    mimeData->setData(kMeshDataMimeType, QJsonDocument(meshData.data().serializeToJson()).toJson());
+    QGuiApplication::clipboard()->setMimeData(mimeData);
+    mUILogger.pushLog(UILog::tr("Image mesh data copied to the clipboard."), UILogType_Info);
+    return true;
+}
+
+bool MeshEditor::pasteMeshData() {
+    if (!mTarget || !mTarget->timeLine()) {
+        mUILogger.pushLog(UILog::tr("Select a layer before pasting mesh data."), UILogType_Info);
+        return false;
+    }
+
+    const QMimeData* mimeData = QGuiApplication::clipboard()->mimeData();
+    if (!mimeData->hasFormat(kMeshDataMimeType)) {
+        mUILogger.pushLog(UILog::tr("The clipboard does not contain mesh data."), UILogType_Info);
+        return false;
+    }
+
+    const QJsonDocument document = QJsonDocument::fromJson(mimeData->data(kMeshDataMimeType));
+    if (!document.isObject()) {
+        mUILogger.pushLog(UILog::tr("The clipboard mesh data is invalid."), UILogType_Warn);
+        return false;
+    }
+
+    TimeLine& line = *mTarget->timeLine();
+    const int frame = mProject.animator().currentFrame().get();
+    MeshKey* key = static_cast<MeshKey*>(line.timeKey(TimeKeyType_Mesh, frame));
+    const bool createKey = !key;
+    if (createKey) {
+        key = new MeshKey();
+    }
+
+    CurrentGLContext context;
+    MeshKey::Data nextData = key->data();
+    if (!nextData.deserializeFromJson(document.object())) {
+        if (createKey) {
+            delete key;
+        }
+        mUILogger.pushLog(UILog::tr("The clipboard mesh data could not be loaded."), UILogType_Warn);
+        return false;
+    }
+    if (!createKey && !key->children().isEmpty() && !hasSameMeshGeometry(key->data(), nextData)) {
+        mUILogger.pushLog(
+            UILog::tr("The mesh cannot be replaced because dependent keys use its current topology."), UILogType_Warn
+        );
+        return false;
+    }
+
+    cmnd::Stack& stack = mProject.commandStack();
+    cmnd::ScopedMacro macro(stack, CmndName::tr("Paste mesh data"));
+    macro.grabListener(new mesh::Notifier(
+        mProject, *mTarget.node, *key, createKey ? TimeLineEvent::Type_PushKey : TimeLineEvent::Type_ChangeKeyValue
+    ));
+
+    if (createKey) {
+        key->data() = nextData;
+        stack.push(new cmnd::GrabNewObject<MeshKey>(key));
+        stack.push(line.createPusher(TimeKeyType_Mesh, frame, key));
+    } else {
+        MeshKey::Data previousData = key->data();
+        stack.push(new cmnd::Delegatable(
+            [key, nextData]() { key->data() = nextData; },
+            [key, previousData]() { key->data() = previousData; }
+        ));
+    }
+
+    mUILogger.pushLog(UILog::tr("Mesh data pasted at the current frame."), UILogType_Info);
+    return true;
 }
 
 bool MeshEditor::updateCursor(const core::CameraInfo& aCamera, const core::AbstractCursor& aCursor) {

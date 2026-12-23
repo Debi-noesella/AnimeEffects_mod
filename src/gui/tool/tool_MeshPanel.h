@@ -23,6 +23,8 @@ namespace tool {
 
         // boost like signals
         util::Signaler<void(bool)> onParamUpdated;
+        util::Signaler<void()> onCopyMeshDataRequested;
+        util::Signaler<void()> onPasteMeshDataRequested;
 
     private:
         void createMode();
@@ -30,6 +32,8 @@ namespace tool {
         GUIResources& mResources;
         ctrl::MeshParam mParam;
         QScopedPointer<SingleOutItem> mTypeGroup;
+        QPushButton* mCopyMeshData;
+        QPushButton* mPasteMeshData;
     };
 
 } // namespace tool

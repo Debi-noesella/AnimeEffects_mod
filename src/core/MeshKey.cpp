@@ -370,7 +370,6 @@ MeshKey::Data& MeshKey::Data::operator=(const Data& aRhs) {
     mPositions = aRhs.mPositions;
     mTexCoords = aRhs.mTexCoords;
     mIndices = aRhs.mIndices;
-    mOwner = aRhs.mOwner;
     // copy geo
     copyVerticesEdgesAndFaces(aRhs);
     // initialize index buffer
@@ -379,6 +378,62 @@ MeshKey::Data& MeshKey::Data::operator=(const Data& aRhs) {
     getMeshBuffer();
 
     return *this;
+}
+
+bool MeshKey::Data::copyFrom(const LayerMesh& aSource) {
+    if (aSource.primitiveMode() != GL_TRIANGLES || aSource.vertexCount() <= 0 || aSource.indexCount() <= 0 ||
+        aSource.indexCount() % 3 != 0 ||
+        (aSource.vertexCount() > 0 && !aSource.positions()) ||
+        (aSource.indexCount() > 0 && !aSource.indices())) {
+        return false;
+    }
+
+    for (GLsizei i = 0; i < aSource.indexCount(); ++i) {
+        if (aSource.indices()[i] >= static_cast<GLuint>(aSource.vertexCount())) {
+            return false;
+        }
+    }
+
+    destroy();
+    mOriginOffset = aSource.originOffset();
+
+    for (int i = 0; i < aSource.vertexCount(); ++i) {
+        const gl::Vector3& position = aSource.positions()[i];
+        auto vertex = new MeshVtx(position.x, position.y);
+        vertex->setIndex(i);
+        mVertices.push_back(vertex);
+    }
+
+    QMap<quint64, MeshEdge*> edgeMap;
+    const auto getEdge = [this, &edgeMap](GLuint aVtx0, GLuint aVtx1) {
+        const GLuint low = qMin(aVtx0, aVtx1);
+        const GLuint high = qMax(aVtx0, aVtx1);
+        const quint64 edgeKey = (static_cast<quint64>(low) << 32) | high;
+        auto found = edgeMap.constFind(edgeKey);
+        if (found != edgeMap.constEnd()) {
+            return found.value();
+        }
+
+        auto edge = new MeshEdge();
+        edge->rawInit(*mVertices.at(static_cast<int>(aVtx0)), *mVertices.at(static_cast<int>(aVtx1)));
+        mEdges.push_back(edge);
+        edgeMap.insert(edgeKey, edge);
+        return edge;
+    };
+
+    for (GLsizei i = 0; i < aSource.indexCount(); i += 3) {
+        auto face = new MeshFace();
+        face->rawInit(
+            *getEdge(aSource.indices()[i], aSource.indices()[i + 1]),
+            *getEdge(aSource.indices()[i + 1], aSource.indices()[i + 2]),
+            *getEdge(aSource.indices()[i + 2], aSource.indices()[i])
+        );
+        mFaces.push_back(face);
+    }
+
+    updateGLAttribute();
+    getMeshBuffer();
+    return true;
 }
 
 MeshKey::Data::~Data() { destroy(); }
@@ -665,7 +720,7 @@ bool MeshKey::Data::deserializeFromJson(QJsonObject json) {
         auto faceObj = faces[i].toObject();
         auto e0 = faceObj["faceEdge0"].toInt();
         auto e1 = faceObj["faceEdge1"].toInt();
-        auto e2 = faceObj["faceEdge1"].toInt();
+        auto e2 = faceObj["faceEdge2"].toInt();
 
         if (!xc_contains(e0, 0, edgeCount - 1) || !xc_contains(e1, 0, edgeCount - 1) ||
             !xc_contains(e2, 0, edgeCount - 1)) {
