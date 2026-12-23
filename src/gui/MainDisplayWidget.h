@@ -30,6 +30,7 @@ class QPainter;
 class QEvent;
 class QLabel;
 class QToolButton;
+class QWidget;
 namespace gui {
 class ProjectTabBar;
 }
@@ -91,6 +92,9 @@ private:
     void updateLayerHover();
     void updateZoomSlider();
     void updateZoomSliderGeometry();
+    void updatePanNavigatorGeometry();
+    void showPanNavigator();
+    void hidePanNavigator();
     void setZoomFromSlider(int aScaleIndex);
     void clearFramebuffer(QOpenGLFramebufferObject& aFramebuffer, bool aTransparent);
     void renderScene(
@@ -133,6 +137,7 @@ private:
     CanvasMover mCanvasMover;
     QSlider* mZoomSlider;
     QToolButton* mPanButton;
+    QWidget* mPanNavigator;
     QLabel* mLayerHoverLabel;
     bool mLayerHoverActive;
     bool mLayerPickerCacheDirty;

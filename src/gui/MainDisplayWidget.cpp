@@ -8,7 +8,10 @@
 #include <QGuiApplication>
 #include <QEvent>
 #include <QApplication>
+#include <QPainter>
+#include <QPolygonF>
 #include <QSignalBlocker>
+#include <QTimer>
 #include <QToolButton>
 #include "XC.h"
 #include "util/Finally.h"
@@ -28,60 +31,181 @@ namespace gui {
 
 namespace {
 
-class PanControlButton: public QToolButton {
+class PanNavigatorWidget: public QWidget {
 public:
-    PanControlButton(const std::function<void(const QPoint&)>& aPan, QWidget* aParent):
-        QToolButton(aParent), mPan(aPan), mLastPosition() {
-        setObjectName(QStringLiteral("canvasPanControl"));
-        setText(tr("Pan"));
-        setToolTip(tr("Drag to pan the canvas"));
-        setCursor(Qt::SizeAllCursor);
+    PanNavigatorWidget(
+        const std::function<core::CameraInfo*()>& aCamera,
+        const std::function<void(const QPointF&)>& aPan,
+        const std::function<void()>& aClose,
+        QWidget* aParent
+    ):
+        QWidget(aParent),
+        mCamera(aCamera),
+        mPan(aPan),
+        mClose(aClose),
+        mImageSize(),
+        mMapRect(),
+        mHideTimer(this),
+        mDragging(false) {
+        setObjectName(QStringLiteral("canvasPanNavigator"));
+        setFixedSize(190, 150);
+        setToolTip(tr("Click or drag to move the canvas view"));
+        setCursor(Qt::OpenHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
         setMouseTracking(true);
-        setStyleSheet(
-            "QToolButton#canvasPanControl {"
-            "  color: white; background: rgba(40, 40, 40, 155);"
-            "  border: 1px solid rgba(220, 220, 220, 120); border-radius: 4px; padding: 4px;"
-            "}"
-            "QToolButton#canvasPanControl:hover { background: rgba(55, 55, 55, 205); }"
-            "QToolButton#canvasPanControl:pressed { background: rgba(80, 110, 145, 220); }"
-        );
+        mHideTimer.setSingleShot(true);
+        mHideTimer.setInterval(900);
+        connect(&mHideTimer, &QTimer::timeout, this, [this]() {
+            if (!mDragging && !underMouse())
+                mClose();
+        });
+    }
+
+    void setImageSize(const QSize& aSize) {
+        mImageSize = aSize;
+        update();
     }
 
 protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(QColor(220, 225, 235, 190), 1));
+        painter.setBrush(QColor(28, 32, 40, 225));
+        painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 7, 7);
+
+        mMapRect = calculateMapRect();
+        if (mMapRect.isEmpty())
+            return;
+
+        painter.setClipRect(mMapRect);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(115, 135, 155, 65));
+        painter.drawRect(mMapRect);
+
+        QPen crossPen(QColor(225, 230, 238, 180), 1);
+        painter.setPen(crossPen);
+        painter.drawLine(QPointF(mMapRect.left(), mMapRect.center().y()),
+                         QPointF(mMapRect.right(), mMapRect.center().y()));
+        painter.drawLine(QPointF(mMapRect.center().x(), mMapRect.top()),
+                         QPointF(mMapRect.center().x(), mMapRect.bottom()));
+
+        if (core::CameraInfo* camera = mCamera()) {
+            const QSize screen = camera->screenSize();
+            const QVector2D centerOffset(mImageSize.width() * 0.5f, mImageSize.height() * 0.5f);
+            const QPoint screenCorners[] = {
+                QPoint(0, 0), QPoint(screen.width(), 0),
+                QPoint(screen.width(), screen.height()), QPoint(0, screen.height())
+            };
+            QPolygonF visibleArea;
+            for (const QPoint& corner : screenCorners) {
+                const QVector2D world = camera->toWorldPos(QVector2D(corner));
+                visibleArea << QPointF(
+                    mMapRect.left() + world.x() / mImageSize.width() * mMapRect.width(),
+                    mMapRect.top() + world.y() / mImageSize.height() * mMapRect.height()
+                );
+            }
+            painter.setPen(QPen(QColor(255, 190, 85, 230), 2));
+            painter.setBrush(QColor(255, 190, 85, 30));
+            painter.drawPolygon(visibleArea);
+        }
+
+        painter.setClipping(false);
+        painter.setPen(QPen(QColor(235, 240, 248, 220), 1));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(mMapRect);
+    }
+
+    void enterEvent(QEvent* aEvent) override {
+        mHideTimer.stop();
+        QWidget::enterEvent(aEvent);
+    }
+
+    void leaveEvent(QEvent* aEvent) override {
+        if (!mDragging)
+            mHideTimer.start();
+        QWidget::leaveEvent(aEvent);
+    }
+
     void mousePressEvent(QMouseEvent* aEvent) override {
         if (aEvent->button() == Qt::LeftButton) {
-            mLastPosition = aEvent->pos();
-            setDown(true);
+            mMapRect = calculateMapRect();
+            if (mapRect().contains(aEvent->localPos())) {
+                mDragging = true;
+                setCursor(Qt::ClosedHandCursor);
+                panTo(aEvent->localPos());
+                setFocus();
+            }
             aEvent->accept();
             return;
         }
-        QToolButton::mousePressEvent(aEvent);
+        QWidget::mousePressEvent(aEvent);
     }
 
     void mouseMoveEvent(QMouseEvent* aEvent) override {
-        if (aEvent->buttons().testFlag(Qt::LeftButton)) {
-            const QPoint delta = aEvent->pos() - mLastPosition;
-            mLastPosition = aEvent->pos();
-            if (!delta.isNull())
-                mPan(delta);
+        if (mDragging && aEvent->buttons().testFlag(Qt::LeftButton)) {
+            panTo(aEvent->localPos());
             aEvent->accept();
             return;
         }
-        QToolButton::mouseMoveEvent(aEvent);
+        QWidget::mouseMoveEvent(aEvent);
     }
 
     void mouseReleaseEvent(QMouseEvent* aEvent) override {
         if (aEvent->button() == Qt::LeftButton) {
-            setDown(false);
+            mDragging = false;
+            setCursor(Qt::OpenHandCursor);
+            if (!underMouse())
+                mHideTimer.start();
             aEvent->accept();
             return;
         }
-        QToolButton::mouseReleaseEvent(aEvent);
+        QWidget::mouseReleaseEvent(aEvent);
+    }
+
+    void keyPressEvent(QKeyEvent* aEvent) override {
+        if (aEvent->key() == Qt::Key_Escape) {
+            mClose();
+            aEvent->accept();
+            return;
+        }
+        QWidget::keyPressEvent(aEvent);
     }
 
 private:
-    std::function<void(const QPoint&)> mPan;
-    QPoint mLastPosition;
+    QRectF mapRect() const { return mMapRect; }
+
+    QRectF calculateMapRect() const {
+        const QRectF bounds = QRectF(rect()).adjusted(12, 12, -12, -12);
+        if (mImageSize.isEmpty() || bounds.isEmpty())
+            return QRectF();
+        const qreal aspect = static_cast<qreal>(mImageSize.width()) / mImageSize.height();
+        QSizeF mapSize(bounds.size());
+        if (mapSize.width() / mapSize.height() > aspect)
+            mapSize.setWidth(mapSize.height() * aspect);
+        else
+            mapSize.setHeight(mapSize.width() / aspect);
+        QRectF result(QPointF(), mapSize);
+        result.moveCenter(bounds.center());
+        return result;
+    }
+
+    void panTo(const QPointF& aPosition) {
+        if (mMapRect.isEmpty() || mImageSize.isEmpty())
+            return;
+        const qreal x = qBound<qreal>(0.0, (aPosition.x() - mMapRect.left()) / mMapRect.width(), 1.0);
+        const qreal y = qBound<qreal>(0.0, (aPosition.y() - mMapRect.top()) / mMapRect.height(), 1.0);
+        mPan(QPointF(x * mImageSize.width(), y * mImageSize.height()));
+        update();
+    }
+
+    std::function<core::CameraInfo*()> mCamera;
+    std::function<void(const QPointF&)> mPan;
+    std::function<void()> mClose;
+    QSize mImageSize;
+    QRectF mMapRect;
+    QTimer mHideTimer;
+    bool mDragging;
 };
 
 } // namespace
@@ -116,13 +240,23 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mViewSetting(),
     mCanvasMover(),
     mZoomSlider(new QSlider(Qt::Vertical, this)),
-    mPanButton(new PanControlButton([this](const QPoint& aDelta) {
-        if (mRenderInfo) {
+    mPanButton(new QToolButton(this)),
+    mPanNavigator(new PanNavigatorWidget(
+        [this]() -> core::CameraInfo* { return mRenderInfo ? &mRenderInfo->camera : nullptr; },
+        [this](const QPointF& aImagePos) {
+            if (!mRenderInfo)
+                return;
             auto& camera = mRenderInfo->camera;
-            camera.setCenter(camera.center() + QVector2D(aDelta));
+            const QSize imageSize = camera.imageSize();
+            const QVector2D imageCenter(imageSize.width() * 0.5f, imageSize.height() * 0.5f);
+            camera.setCenter(
+                camera.screenCenter() - camera.toScreenVector(QVector2D(aImagePos) - imageCenter)
+            );
             updateRender();
-        }
-    }, this)),
+        },
+        [this]() { hidePanNavigator(); },
+        this
+    )),
     mLayerHoverLabel(new QLabel(this)),
     mLayerHoverActive(),
     mLayerPickerCacheDirty(true),
@@ -158,7 +292,20 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     );
     connect(mZoomSlider, &QSlider::valueChanged, this, &MainDisplayWidget::setZoomFromSlider);
     mZoomSlider->hide();
+    mPanButton->setObjectName(QStringLiteral("canvasPanButton"));
+    mPanButton->setText(tr("Pan"));
+    mPanButton->setToolTip(tr("Open the canvas navigator"));
+    mPanButton->setCursor(Qt::PointingHandCursor);
+    mPanButton->setStyleSheet(
+        "QToolButton#canvasPanButton {"
+        "  color: white; background: rgba(40, 40, 40, 155);"
+        "  border: 1px solid rgba(220, 220, 220, 120); border-radius: 4px; padding: 4px;"
+        "}"
+        "QToolButton#canvasPanButton:hover { background: rgba(55, 55, 55, 205); }"
+    );
+    connect(mPanButton, &QToolButton::clicked, this, &MainDisplayWidget::showPanNavigator);
     mPanButton->hide();
+    mPanNavigator->hide();
 
     mLayerHoverLabel->setObjectName(QStringLiteral("layerHoverLabel"));
     mLayerHoverLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -274,9 +421,12 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
         mRenderInfo->camera.setDevicePixelRatio(this->devicePixelRatioF());
         mRenderInfo->camera.setScreenSize(this->size());
         mRenderInfo->camera.setImageSize(mProject->attribute().imageSize());
+        static_cast<PanNavigatorWidget*>(mPanNavigator)->setImageSize(mRenderInfo->camera.imageSize());
         mCanvasMover.setCamera(&(mRenderInfo->camera));
         updateZoomSlider();
     }
+    if (!aProject)
+        hidePanNavigator();
     mZoomSlider->setVisible(aProject != nullptr);
     mPanButton->setVisible(aProject != nullptr);
     updateZoomSliderGeometry();
@@ -306,7 +456,11 @@ void MainDisplayWidget::resetCamera() {
 
 void MainDisplayWidget::setProjectTabBar(ProjectTabBar* aTabBar) { mProjectTabBar = aTabBar; }
 
-void MainDisplayWidget::updateRender() { this->update(); }
+void MainDisplayWidget::updateRender() {
+    this->update();
+    if (mPanNavigator->isVisible())
+        mPanNavigator->update();
+}
 
 void MainDisplayWidget::initializeGL() {
     if (!this->context()->isValid()) {
@@ -1045,6 +1199,37 @@ void MainDisplayWidget::updateZoomSliderGeometry() {
     );
     mZoomSlider->raise();
     mPanButton->raise();
+    updatePanNavigatorGeometry();
+}
+
+void MainDisplayWidget::updatePanNavigatorGeometry() {
+    if (!mPanNavigator)
+        return;
+    const int margin = 18;
+    mPanNavigator->move(
+        qMax(margin, width() - mPanNavigator->width() - margin),
+        qMax(margin, (height() - mPanNavigator->height()) / 2)
+    );
+}
+
+void MainDisplayWidget::showPanNavigator() {
+    if (!mProject || !mRenderInfo)
+        return;
+    static_cast<PanNavigatorWidget*>(mPanNavigator)->setImageSize(mRenderInfo->camera.imageSize());
+    updatePanNavigatorGeometry();
+    mPanButton->hide();
+    mPanNavigator->show();
+    mPanNavigator->raise();
+    mPanNavigator->setFocus();
+    updateRender();
+}
+
+void MainDisplayWidget::hidePanNavigator() {
+    if (!mPanNavigator || !mPanButton)
+        return;
+    mPanNavigator->hide();
+    mPanButton->setVisible(mProject.get() != nullptr);
+    mPanButton->raise();
 }
 
 void MainDisplayWidget::setZoomFromSlider(int aScaleIndex) {
@@ -1129,7 +1314,9 @@ void MainDisplayWidget::onProjectAttributeUpdated() {
         const QSize newSize = mProject->attribute().imageSize();
         if (newSize != mRenderInfo->camera.imageSize()) {
             mRenderInfo->camera.setImageSize(newSize);
+            static_cast<PanNavigatorWidget*>(mPanNavigator)->setImageSize(newSize);
         }
+        updateRender();
     }
 }
 
