@@ -1,5 +1,6 @@
 #include <QDebug>
 #include <QHeaderView>
+#include <QMouseEvent>
 #include <QStandardItem>
 #include <QApplication>
 #include "util/SelectArgs.h"
@@ -24,11 +25,73 @@ namespace prop {
     void SpinBox::stepBy(int steps) { stepByHelper(this, steps); }
 
     //-------------------------------------------------------------------------------------------------
-    DoubleSpinBox::DoubleSpinBox(QWidget* parent): QDoubleSpinBox(parent), mTriggeredByArrows(false) {
+    DoubleSpinBox::DoubleSpinBox(QWidget* parent):
+        QDoubleSpinBox(parent),
+        mTriggeredByArrows(false),
+        mMouseDragEnabled(false),
+        mDragPending(false),
+        mDragging(false),
+        mDragStartX(),
+        mDragLastX() {
         setAccelerated(true);
+        lineEdit()->installEventFilter(this);
     }
 
     void DoubleSpinBox::stepBy(int steps) { stepByHelper(this, steps); }
+
+    void DoubleSpinBox::setMouseDragEnabled(bool aEnabled) {
+        mMouseDragEnabled = aEnabled;
+        if (!aEnabled) {
+            mDragPending = false;
+            mDragging = false;
+            unsetCursor();
+        }
+    }
+
+    bool DoubleSpinBox::eventFilter(QObject* aWatched, QEvent* aEvent) {
+        if (mMouseDragEnabled && aWatched == lineEdit()) {
+            if (aEvent->type() == QEvent::MouseButtonPress) {
+                auto mouseEvent = static_cast<QMouseEvent*>(aEvent);
+                if (mouseEvent->button() == Qt::LeftButton) {
+                    mDragPending = true;
+                    mDragging = false;
+                    mDragStartX = mouseEvent->pos().x();
+                    mDragLastX = mDragStartX;
+                }
+            } else if (aEvent->type() == QEvent::MouseMove && mDragPending) {
+                auto mouseEvent = static_cast<QMouseEvent*>(aEvent);
+                if (mouseEvent->buttons() & Qt::LeftButton) {
+                    const int x = mouseEvent->pos().x();
+                    const int delta = x - mDragLastX;
+                    mDragLastX = x;
+
+                    if (!mDragging && qAbs(x - mDragStartX) >= 3) {
+                        mDragging = true;
+                        setCursor(Qt::SizeHorCursor);
+                    }
+                    if (mDragging && delta != 0) {
+                        const double precision = QApplication::keyboardModifiers().testFlag(Qt::ShiftModifier)
+                            ? 0.01
+                            : 0.1;
+                        setValue(value() + delta * singleStep() * precision);
+                        mouseEvent->accept();
+                        return true;
+                    }
+                }
+            } else if (aEvent->type() == QEvent::MouseButtonRelease && mDragPending) {
+                const bool wasDragging = mDragging;
+                mDragPending = false;
+                mDragging = false;
+                unsetCursor();
+                if (wasDragging) {
+                    emit editingFinished();
+                    aEvent->accept();
+                    return true;
+                }
+            }
+        }
+        return QDoubleSpinBox::eventFilter(aWatched, aEvent);
+    }
 
     //-------------------------------------------------------------------------------------------------
     CheckItem::CheckItem(QWidget* aParent): mBox(), mStamp(), mSignal(true), mIsEnable(true) {

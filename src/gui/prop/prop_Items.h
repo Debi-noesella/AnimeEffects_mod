@@ -41,8 +41,19 @@ namespace prop {
         DoubleSpinBox(QWidget* parent = nullptr);
 
         virtual void stepBy(int steps) override;
+        void setMouseDragEnabled(bool aEnabled);
 
         bool mTriggeredByArrows;
+
+    protected:
+        bool eventFilter(QObject* aWatched, QEvent* aEvent) override;
+
+    private:
+        bool mMouseDragEnabled;
+        bool mDragPending;
+        bool mDragging;
+        int mDragStartX;
+        int mDragLastX;
     };
 
     //-------------------------------------------------------------------------------------------------

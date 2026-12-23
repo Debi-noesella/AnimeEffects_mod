@@ -20,6 +20,7 @@ namespace prop {
             // depth
             mDepth = new DecimalItem(this);
             mDepth->setRange(core::Constant::transMin(), core::Constant::transMax());
+            mDepth->box().setMouseDragEnabled(true);
             mDepth->onValueUpdated = [=](double, double aNext) { this->mAccessor.assignDefaultDepth(aNext); };
             this->addItem(tr("Position :"), mDepth);
         }
