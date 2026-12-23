@@ -60,6 +60,7 @@ SOURCES += \
     DockInteractionLock.cpp \
     MainDisplayWidget.cpp \
     MainWindow.cpp \
+    LayersManagerWidget.cpp \
     OnionSkinSetupDialog.cpp \
     ObjectTreeWidget.cpp \
     PlayBackWidget.cpp \
@@ -132,6 +133,7 @@ HEADERS += \
     MainDisplayMode.h \
     MainDisplayWidget.h \
     MainWindow.h \
+    LayersManagerWidget.h \
     ObjectTreeWidget.h \
     PlayBackWidget.h \
     PropertyWidget.h \

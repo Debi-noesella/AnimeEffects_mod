@@ -55,6 +55,7 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
     mProjectActions(),
     mShowResourceWindow(),
     mShowUndoRedoWindow(),
+    mShowLayersManagerWindow(),
     mOnionSkinAction(),
     mVideoFormats(),
     mGUIResources(aGUIResources) {
@@ -291,8 +292,14 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
 
         connect(undoRedo, &QAction::triggered, mainWindow, &MainWindow::onUndoRedoWindowToggled);
 
+        auto layersManager = new QAction(tr("Layers Manager Window"), this);
+        layersManager->setCheckable(true);
+        mShowLayersManagerWindow = layersManager;
+        connect(layersManager, &QAction::triggered, mainWindow, &MainWindow::onLayersManagerWindowToggled);
+
         windowMenu->addAction(resource);
         windowMenu->addAction(undoRedo);
+        windowMenu->addAction(layersManager);
         windowMenu->addSeparator();
 
         auto onionSkin = new QAction(tr("Onionskin"), this);
@@ -442,6 +449,11 @@ void MainMenuBar::setProject(core::Project* aProject) {
 void MainMenuBar::setShowResourceWindow(bool aShow) const { mShowResourceWindow->setChecked(aShow); }
 
 void MainMenuBar::setShowUndoRedoWindow(bool aShow) const { mShowUndoRedoWindow->setChecked(aShow); }
+
+void MainMenuBar::setShowLayersManagerWindow(bool aShow) const {
+    const QSignalBlocker blocker(mShowLayersManagerWindow);
+    mShowLayersManagerWindow->setChecked(aShow);
+}
 
 void MainMenuBar::setOnionSkinChecked(bool aChecked) {
     const QSignalBlocker blocker(mOnionSkinAction);

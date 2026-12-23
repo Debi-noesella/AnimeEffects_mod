@@ -23,6 +23,7 @@
 #include "gui/KeyCommandInvoker.h"
 #include "gui/ResourceDialog.h"
 #include "gui/UndoRedoDialog.h"
+#include "gui/LayersManagerWidget.h"
 #include "gui/LocaleParam.h"
 #include "gui/MouseSetting.h"
 #include "qfilesystemwatcher.h"
@@ -72,6 +73,7 @@ public:
     void onMovementTriggered(const QString& frameMovement);
     void onUndoTriggered();
     void onUndoRedoWindowToggled(bool aChecked);
+    void onLayersManagerWindowToggled(bool aChecked);
     void onOnionSkinToggled(bool aChecked);
     void onOnionSkinSettingsChanged(const OnionSkinSettings& aSettings);
     void onLoopToggle();
@@ -115,6 +117,8 @@ private:
     TargetWidget* mTarget;
     PropertyWidget* mProperty;
     QDockWidget* mDockPropertyWidget;
+    LayersManagerWidget* mLayersManagerWidget;
+    QDockWidget* mDockLayersManagerWidget;
     ToolWidget* mTool;
     QDockWidget* mDockToolWidget;
     ResourceDialog* mResourceDialog;

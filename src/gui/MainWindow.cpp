@@ -43,6 +43,8 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
     mProjectTabBar(),
     mTarget(),
     mProperty(),
+    mLayersManagerWidget(),
+    mDockLayersManagerWidget(),
     mTool(),
     mResourceDialog(),
     mUndoRedoDialog(),
@@ -189,6 +191,24 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         new DockInteractionLock(*dockWidget);
     }
 
+    // create layers manager
+    {
+        auto* dockWidget = new QDockWidget(tr("Layers Manager"), this);
+        dockWidget->setObjectName(QStringLiteral("LayersManagerDock"));
+        dockWidget->setFeatures(QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetMovable);
+        dockWidget->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+        this->addDockWidget(Qt::RightDockWidgetArea, dockWidget);
+        this->tabifyDockWidget(mDockPropertyWidget, dockWidget);
+
+        mDockLayersManagerWidget = dockWidget;
+        mLayersManagerWidget = new LayersManagerWidget(dockWidget);
+        dockWidget->setWidget(mLayersManagerWidget);
+        new DockInteractionLock(*dockWidget);
+        connect(dockWidget, &QDockWidget::visibilityChanged, [this](bool aVisible) {
+            mMainMenuBar->setShowLayersManagerWindow(aVisible);
+        });
+    }
+
     // create tool widget
     {
         auto* dockWidget = new QDockWidget(this);
@@ -267,6 +287,8 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         objTree.onSelectionChanged.connect(&driver, &DriverHolder::onSelectionChanged);
         objTree.onSelectionChanged.connect(mProperty, &PropertyWidget::onSelectionChanged);
         objTree.onSelectionChanged.connect(&timeLine, &TimeLineWidget::onSelectionChanged);
+        objTree.onSelectionChanged.connect(mLayersManagerWidget, &LayersManagerWidget::setSelectedNode);
+        mLayersManagerWidget->onLayerSelected.connect(&objTree, &ObjectTreeWidget::selectNode);
         disp.onLayerSelectionRequested.connect(&objTree, &ObjectTreeWidget::selectNode);
 
         objTree.onTreeViewUpdated.connect(&timeLine, &TimeLineWidget::onTreeViewUpdated);
@@ -274,6 +296,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
 
         timeLine.onFrameUpdated.connect(&driver, &DriverHolder::onFrameUpdated);
         timeLine.onFrameUpdated.connect(&prop, &PropertyWidget::onFrameUpdated);
+        timeLine.onFrameUpdated.connect(mLayersManagerWidget, &LayersManagerWidget::updateFrame);
         timeLine.onPlayBackStateChanged.connect(&prop, &PropertyWidget::onPlayBackStateChanged);
         timeLine.onOnionSkinSettingsChanged.connect(this, &MainWindow::onOnionSkinSettingsChanged);
 
@@ -453,6 +476,8 @@ void MainWindow::resetProjectRefs(core::Project* aProject) {
     mMainDisplay->setProject(aProject);
     mTarget->setProject(aProject);
     mProperty->setProject(aProject);
+    mLayersManagerWidget->setProject(aProject);
+    mLayersManagerWidget->setSelectedNode(mTarget->objectTreeWidget().findSelectingRepresentNode());
     mResourceDialog->setProject(aProject);
     mViaPoint.setProject(aProject);
 
@@ -694,6 +719,8 @@ void MainWindow::onUndoTriggered() {
 }
 
 void MainWindow::onUndoRedoWindowToggled(bool aChecked) { mUndoRedoDialog->setVisible(aChecked); }
+
+void MainWindow::onLayersManagerWindowToggled(bool aChecked) { mDockLayersManagerWidget->setVisible(aChecked); }
 
 void MainWindow::onOnionSkinToggled(bool aChecked) {
     mMainViewSetting.onionSkin.enabled = aChecked;

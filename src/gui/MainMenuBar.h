@@ -26,6 +26,7 @@ public:
     void setProject(core::Project* aProject);
     void setShowResourceWindow(bool aShow) const;
     void setShowUndoRedoWindow(bool aShow) const;
+    void setShowLayersManagerWindow(bool aShow) const;
     void setOnionSkinChecked(bool aChecked);
     QStringList recentfiles;
 
@@ -48,6 +49,7 @@ private:
     QVector<QAction*> mProjectActions;
     QAction* mShowResourceWindow;
     QAction* mShowUndoRedoWindow;
+    QAction* mShowLayersManagerWindow;
     QAction* mOnionSkinAction;
     QList<ctrl::VideoFormat> mVideoFormats;
     GUIResources& mGUIResources;

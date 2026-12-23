@@ -30,6 +30,7 @@ add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE
     KeyBindingDialog.cpp KeyBindingDialog.h
     KeyCommandInvoker.cpp KeyCommandInvoker.h
     KeyCommandMap.cpp KeyCommandMap.h
+    LayersManagerWidget.cpp LayersManagerWidget.h
     LocaleDecider.cpp LocaleDecider.h
     LocaleParam.h
     MSVCBackTracer.cpp MSVCBackTracer.h
