@@ -46,6 +46,7 @@ public:
         mImageSize(),
         mMapRect(),
         mHideTimer(this),
+        mRelatedWidget(nullptr),
         mDragging(false) {
         setObjectName(QStringLiteral("canvasPanNavigator"));
         setFixedSize(190, 150);
@@ -64,6 +65,14 @@ public:
     void setImageSize(const QSize& aSize) {
         mImageSize = aSize;
         update();
+    }
+
+    void setRelatedWidget(QWidget* aWidget) {
+        if (mRelatedWidget)
+            mRelatedWidget->removeEventFilter(this);
+        mRelatedWidget = aWidget;
+        if (mRelatedWidget)
+            mRelatedWidget->installEventFilter(this);
     }
 
 protected:
@@ -172,6 +181,17 @@ protected:
         QWidget::keyPressEvent(aEvent);
     }
 
+    bool eventFilter(QObject* aObject, QEvent* aEvent) override {
+        if (aObject == mRelatedWidget) {
+            if (aEvent->type() == QEvent::Enter) {
+                mHideTimer.stop();
+            } else if (aEvent->type() == QEvent::Leave && !underMouse()) {
+                mHideTimer.start();
+            }
+        }
+        return QWidget::eventFilter(aObject, aEvent);
+    }
+
 private:
     QRectF mapRect() const { return mMapRect; }
 
@@ -205,6 +225,7 @@ private:
     QSize mImageSize;
     QRectF mMapRect;
     QTimer mHideTimer;
+    QWidget* mRelatedWidget;
     bool mDragging;
 };
 
@@ -306,6 +327,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     connect(mPanButton, &QToolButton::clicked, this, &MainDisplayWidget::showPanNavigator);
     mPanButton->hide();
     mPanNavigator->hide();
+    static_cast<PanNavigatorWidget*>(mPanNavigator)->setRelatedWidget(mZoomSlider);
 
     mLayerHoverLabel->setObjectName(QStringLiteral("layerHoverLabel"));
     mLayerHoverLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -427,7 +449,7 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
     }
     if (!aProject)
         hidePanNavigator();
-    mZoomSlider->setVisible(aProject != nullptr);
+    mZoomSlider->setVisible(aProject != nullptr && mPanNavigator->isVisible());
     mPanButton->setVisible(aProject != nullptr);
     updateZoomSliderGeometry();
 
@@ -1207,8 +1229,12 @@ void MainDisplayWidget::updatePanNavigatorGeometry() {
         return;
     const int margin = 18;
     mPanNavigator->move(
-        qMax(margin, width() - mPanNavigator->width() - margin),
-        qMax(margin, (height() - mPanNavigator->height()) / 2)
+        qMax(margin, width() - margin - mZoomSlider->width() - 8 - mPanNavigator->width()),
+        qMax(margin, height() - mPanNavigator->height() - margin)
+    );
+    mZoomSlider->move(
+        qMax(0, width() - mZoomSlider->width() - margin),
+        qMax(0, height() - qMin(160, qMax(80, height() - 2 * margin)) - margin)
     );
 }
 
@@ -1219,7 +1245,9 @@ void MainDisplayWidget::showPanNavigator() {
     updatePanNavigatorGeometry();
     mPanButton->hide();
     mPanNavigator->show();
+    mZoomSlider->show();
     mPanNavigator->raise();
+    mZoomSlider->raise();
     mPanNavigator->setFocus();
     updateRender();
 }
@@ -1228,6 +1256,7 @@ void MainDisplayWidget::hidePanNavigator() {
     if (!mPanNavigator || !mPanButton)
         return;
     mPanNavigator->hide();
+    mZoomSlider->hide();
     mPanButton->setVisible(mProject.get() != nullptr);
     mPanButton->raise();
 }
