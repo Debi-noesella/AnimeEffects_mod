@@ -77,8 +77,7 @@ TimeLineEditorWidget::TimeLineEditorWidget(ViaPoint& aViaPoint, QWidget* aParent
     mTimelineTheme(),
     mOnionSkinSettings(),
     mDraggingFixedFlag(false),
-    mDraggingPreviousFlag(false),
-    mIgnoreNextContextMenu(false) {
+    mDraggingPreviousFlag(false) {
     mTimeCursor.show();
 
     mEditor.reset(new ctrl::TimeLineEditor());
@@ -400,7 +399,7 @@ void TimeLineEditorWidget::drawOnionSkinMarkers(QPainter& aPainter) const {
 }
 
 void TimeLineEditorWidget::mousePressEvent(QMouseEvent* aEvent) {
-    if (aEvent->button() == Qt::RightButton && (aEvent->modifiers() & Qt::ControlModifier) &&
+    if (aEvent->button() == Qt::LeftButton && (aEvent->modifiers() & Qt::AltModifier) &&
         mOnionSkinSettings.enabled && mOnionSkinSettings.mode == OnionSkinMode::Fixed &&
         isInTimeRuler(aEvent->pos())) {
         const int frameCount = mEditor->maxFrame() + 1;
@@ -421,10 +420,8 @@ void TimeLineEditorWidget::mousePressEvent(QMouseEvent* aEvent) {
 }
 
 void TimeLineEditorWidget::mouseMoveEvent(QMouseEvent* aEvent) {
-    if (mDraggingFixedFlag && (aEvent->buttons() & Qt::RightButton) &&
-        (aEvent->modifiers() & Qt::ControlModifier)) {
+    if (mDraggingFixedFlag && (aEvent->buttons() & Qt::LeftButton) && (aEvent->modifiers() & Qt::AltModifier)) {
         setOnionSkinFlag(mDraggingPreviousFlag, mEditor->pixelToFrame(aEvent->pos().x()));
-        mIgnoreNextContextMenu = true;
         aEvent->accept();
         return;
     }
@@ -432,9 +429,8 @@ void TimeLineEditorWidget::mouseMoveEvent(QMouseEvent* aEvent) {
 }
 
 void TimeLineEditorWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
-    if (mDraggingFixedFlag && aEvent->button() == Qt::RightButton) {
+    if (mDraggingFixedFlag && aEvent->button() == Qt::LeftButton) {
         mDraggingFixedFlag = false;
-        mIgnoreNextContextMenu = true;
         aEvent->accept();
         return;
     }
@@ -489,11 +485,6 @@ void TimeLineEditorWidget::onProjectAttributeModified(core::ProjectEvent&, bool)
 }
 
 void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
-    if (mIgnoreNextContextMenu) {
-        mIgnoreNextContextMenu = false;
-        return;
-    }
-
     QMenu menu(this);
     if (isInTimeRuler(aPos) && mProject) {
         const int frame = mEditor->pixelToFrame(aPos.x());

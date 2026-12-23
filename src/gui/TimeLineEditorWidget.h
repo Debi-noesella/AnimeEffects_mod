@@ -146,7 +146,6 @@ private:
     OnionSkinSettings mOnionSkinSettings;
     bool mDraggingFixedFlag;
     bool mDraggingPreviousFlag;
-    bool mIgnoreNextContextMenu;
 };
 
 } // namespace gui
