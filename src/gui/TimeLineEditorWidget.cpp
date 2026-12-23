@@ -358,7 +358,7 @@ void TimeLineEditorWidget::drawTimeLineBoundaries(QPainter& aPainter) const {
     );
     const qreal frameWidth = mEditor->frameToPixel(1) - mEditor->frameToPixel(0);
     const qreal startX = mEditor->frameToPixel(startFrame);
-    const qreal endX = mEditor->frameToPixel(endFrame) + frameWidth;
+    const qreal endX = qMin<qreal>(width(), mEditor->frameToPixel(endFrame) + frameWidth);
 
     aPainter.save();
     aPainter.setPen(Qt::NoPen);

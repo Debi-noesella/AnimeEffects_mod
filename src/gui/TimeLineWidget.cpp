@@ -209,16 +209,6 @@ void TimeLineWidget::onPlayBackUpdated() {
             mBeginFrame.set(startFrame);
             mElapsed.restart();
             mTimer.setInterval(static_cast<int>(oneFrameTime));
-        } else if (nextFrame > endFrame) {
-            if (mDoesLoop) {
-                nextFrame = startFrame;
-                mBeginFrame.set(startFrame);
-                mElapsed.restart();
-                mTimer.setInterval(static_cast<int>(oneFrameTime));
-            } else {
-                nextFrame = endFrame;
-                mProject->animator().stop();
-            }
         } else {
             if (mLastFrame == curFrame) {
                 const int elapsedTime = mElapsed.elapsed();
@@ -232,6 +222,18 @@ void TimeLineWidget::onPlayBackUpdated() {
                 mBeginFrame = curFrame;
                 mElapsed.restart();
                 mTimer.setInterval(static_cast<int>(oneFrameTime));
+            }
+
+            if (nextFrame > endFrame) {
+                if (mDoesLoop) {
+                    nextFrame = startFrame;
+                    mBeginFrame.set(startFrame);
+                    mElapsed.restart();
+                    mTimer.setInterval(static_cast<int>(oneFrameTime));
+                } else {
+                    nextFrame = endFrame;
+                    mProject->animator().stop();
+                }
             }
         }
 
