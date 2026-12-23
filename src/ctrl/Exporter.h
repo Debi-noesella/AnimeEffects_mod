@@ -6,6 +6,7 @@
 #include <functional>
 #include <QString>
 #include <QSize>
+#include <QImage>
 #include <QFileInfo>
 #include <QProcess>
 #include <QOpenGLFramebufferObject>
@@ -86,6 +87,7 @@ public:
     Result execute(const CommonParam& aCommon, const GifParam& aGif);
     Result execute(const CommonParam& aCommon, const VideoParam& aVideo);
     Result executeCurrentFrame(const QString& aPath);
+    Result executeCurrentFrame(QImage& aImage);
 
     const QString& log() const { return mLog; }
     bool isCanceled() const { return mIsCanceled; }

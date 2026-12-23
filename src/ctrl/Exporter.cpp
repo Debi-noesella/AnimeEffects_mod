@@ -204,6 +204,21 @@ Exporter::Result Exporter::executeCurrentFrame(const QString& aPath) {
         return Result(ResultCode_InvalidOperation, mLog);
     }
 
+    QImage image;
+    const Result result = executeCurrentFrame(image);
+    if (!result)
+        return result;
+
+    if (!image.save(aPath, "PNG")) {
+        mLog = "Failed to save PNG image.";
+        return Result(ResultCode_UnclassfiedError, mLog);
+    }
+
+    mLog = "Success.";
+    return Result(ResultCode_Success, mLog);
+}
+
+Exporter::Result Exporter::executeCurrentFrame(QImage& aImage) {
     gl::Global::makeCurrent();
     if (!mTextureDrawer.init()) {
         mLog = "Failed to initialize TextureDrawer.";
@@ -246,11 +261,7 @@ Exporter::Result Exporter::executeCurrentFrame(const QString& aPath) {
         return Result(ResultCode_UnclassfiedError, mLog);
     }
 
-    const QImage image = framebuffer.toImage();
-    if (!image.save(aPath, "PNG")) {
-        mLog = "Failed to save PNG image.";
-        return Result(ResultCode_UnclassfiedError, mLog);
-    }
+    aImage = framebuffer.toImage();
 
     mLog = "Success.";
     return Result(ResultCode_Success, mLog);

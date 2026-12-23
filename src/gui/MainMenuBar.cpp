@@ -1,6 +1,10 @@
 #include <QFile>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QKeySequence>
 #include <QMessageBox>
 #include <QDomDocument>
+#include <QPainter>
 #include <qstandardpaths.h>
 #include "qprocess.h"
 #include "util/TextUtil.h"
@@ -8,6 +12,7 @@
 #include "cmnd/ScopedMacro.h"
 #include "core/ObjectNodeUtil.h"
 #include "ctrl/CmndName.h"
+#include "ctrl/Exporter.h"
 #include "gui/MainMenuBar.h"
 #include "gui/MainWindow.h"
 #include "gui/ResourceDialog.h"
@@ -210,15 +215,39 @@ MainMenuBar::MainMenuBar(MainWindow& aMainWindow, ViaPoint& aViaPoint, GUIResour
     {
         auto undo = new QAction(tr("Undo"), this);
         auto redo = new QAction(tr("Redo"), this);
+        auto copyCurrentFrame = new QAction(tr("Copy current frame to clipboard"), this);
+        copyCurrentFrame->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_C));
 
         mProjectActions.push_back(undo);
         mProjectActions.push_back(redo);
+        mProjectActions.push_back(copyCurrentFrame);
 
         connect(undo, &QAction::triggered, mainWindow, &MainWindow::onUndoTriggered);
         connect(redo, &QAction::triggered, mainWindow, &MainWindow::onRedoTriggered);
+        connect(copyCurrentFrame, &QAction::triggered, [=]() {
+            if (!mProject)
+                return;
+
+            ctrl::Exporter exporter(*mProject);
+            QImage image;
+            const ctrl::Exporter::Result result = exporter.executeCurrentFrame(image);
+            if (!result) {
+                QMessageBox::warning(this, tr("Copy Error"), result.message);
+                return;
+            }
+
+            QImage flattened(image.size(), QImage::Format_RGB32);
+            flattened.fill(Qt::white);
+            QPainter painter(&flattened);
+            painter.drawImage(0, 0, image);
+            painter.end();
+            QGuiApplication::clipboard()->setImage(flattened);
+        });
 
         editMenu->addAction(undo);
         editMenu->addAction(redo);
+        editMenu->addSeparator();
+        editMenu->addAction(copyCurrentFrame);
     }
 
     auto projMenu = new QMenu(tr("Project"), this);
