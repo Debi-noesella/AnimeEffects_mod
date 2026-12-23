@@ -226,7 +226,7 @@ void MeshEditor::resetTarget(ObjectNode* aPrev, ObjectNode* aNext, QString* aMes
 
         bool success = false;
         mTarget.mtx = mTarget->timeLine()->current().srt().worldCSRTMatrix();
-        // mTarget.mtx.translate(mTarget->timeLine()->current().imageOffset());
+        mTarget.mtx.translate(mTarget->timeLine()->current().imageOffset());
 
         mTarget.invMtx = mTarget.mtx.inverted(&success);
         if (!success) {
