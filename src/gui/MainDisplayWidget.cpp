@@ -9,6 +9,7 @@
 #include <QEvent>
 #include <QApplication>
 #include <QSignalBlocker>
+#include <QToolButton>
 #include "XC.h"
 #include "util/Finally.h"
 #include "gl/Util.h"
@@ -24,6 +25,66 @@
 #include "gui/MouseSetting.h"
 
 namespace gui {
+
+namespace {
+
+class PanControlButton: public QToolButton {
+public:
+    PanControlButton(const std::function<void(const QPoint&)>& aPan, QWidget* aParent):
+        QToolButton(aParent), mPan(aPan), mLastPosition() {
+        setObjectName(QStringLiteral("canvasPanControl"));
+        setText(tr("Pan"));
+        setToolTip(tr("Drag to pan the canvas"));
+        setCursor(Qt::SizeAllCursor);
+        setMouseTracking(true);
+        setStyleSheet(
+            "QToolButton#canvasPanControl {"
+            "  color: white; background: rgba(40, 40, 40, 155);"
+            "  border: 1px solid rgba(220, 220, 220, 120); border-radius: 4px; padding: 4px;"
+            "}"
+            "QToolButton#canvasPanControl:hover { background: rgba(55, 55, 55, 205); }"
+            "QToolButton#canvasPanControl:pressed { background: rgba(80, 110, 145, 220); }"
+        );
+    }
+
+protected:
+    void mousePressEvent(QMouseEvent* aEvent) override {
+        if (aEvent->button() == Qt::LeftButton) {
+            mLastPosition = aEvent->pos();
+            setDown(true);
+            aEvent->accept();
+            return;
+        }
+        QToolButton::mousePressEvent(aEvent);
+    }
+
+    void mouseMoveEvent(QMouseEvent* aEvent) override {
+        if (aEvent->buttons().testFlag(Qt::LeftButton)) {
+            const QPoint delta = aEvent->pos() - mLastPosition;
+            mLastPosition = aEvent->pos();
+            if (!delta.isNull())
+                mPan(delta);
+            aEvent->accept();
+            return;
+        }
+        QToolButton::mouseMoveEvent(aEvent);
+    }
+
+    void mouseReleaseEvent(QMouseEvent* aEvent) override {
+        if (aEvent->button() == Qt::LeftButton) {
+            setDown(false);
+            aEvent->accept();
+            return;
+        }
+        QToolButton::mouseReleaseEvent(aEvent);
+    }
+
+private:
+    std::function<void(const QPoint&)> mPan;
+    QPoint mLastPosition;
+};
+
+} // namespace
 
 constexpr int OnionSkinSettings::kMaxFramesPerSide;
 
@@ -55,6 +116,13 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mViewSetting(),
     mCanvasMover(),
     mZoomSlider(new QSlider(Qt::Vertical, this)),
+    mPanButton(new PanControlButton([this](const QPoint& aDelta) {
+        if (mRenderInfo) {
+            auto& camera = mRenderInfo->camera;
+            camera.setCenter(camera.center() + QVector2D(aDelta));
+            updateRender();
+        }
+    }, this)),
     mLayerHoverLabel(new QLabel(this)),
     mLayerHoverActive(),
     mLayerPickerCacheDirty(true),
@@ -90,6 +158,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     );
     connect(mZoomSlider, &QSlider::valueChanged, this, &MainDisplayWidget::setZoomFromSlider);
     mZoomSlider->hide();
+    mPanButton->hide();
 
     mLayerHoverLabel->setObjectName(QStringLiteral("layerHoverLabel"));
     mLayerHoverLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -209,6 +278,7 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
         updateZoomSlider();
     }
     mZoomSlider->setVisible(aProject != nullptr);
+    mPanButton->setVisible(aProject != nullptr);
     updateZoomSliderGeometry();
 
     updateRender();
@@ -964,7 +1034,17 @@ void MainDisplayWidget::updateZoomSliderGeometry() {
     mZoomSlider->setGeometry(
         qMax(0, this->width() - width - margin), qMax(0, this->height() - height - margin), width, height
     );
+    const int panWidth = 52;
+    const int panHeight = 30;
+    const int gap = 8;
+    mPanButton->setGeometry(
+        qMax(0, this->width() - margin - width - gap - panWidth),
+        qMax(0, this->height() - margin - panHeight),
+        panWidth,
+        panHeight
+    );
     mZoomSlider->raise();
+    mPanButton->raise();
 }
 
 void MainDisplayWidget::setZoomFromSlider(int aScaleIndex) {

@@ -29,6 +29,7 @@ class QKeyEvent;
 class QPainter;
 class QEvent;
 class QLabel;
+class QToolButton;
 namespace gui {
 class ProjectTabBar;
 }
@@ -131,6 +132,7 @@ private:
     MainViewSetting mViewSetting;
     CanvasMover mCanvasMover;
     QSlider* mZoomSlider;
+    QToolButton* mPanButton;
     QLabel* mLayerHoverLabel;
     bool mLayerHoverActive;
     bool mLayerPickerCacheDirty;
