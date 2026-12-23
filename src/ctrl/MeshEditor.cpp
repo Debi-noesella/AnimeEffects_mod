@@ -226,7 +226,11 @@ void MeshEditor::resetTarget(ObjectNode* aPrev, ObjectNode* aNext, QString* aMes
 
         bool success = false;
         mTarget.mtx = mTarget->timeLine()->current().srt().worldCSRTMatrix();
-        mTarget.mtx.translate(mTarget->timeLine()->current().imageOffset());
+        const int frame = mProject.animator().currentFrame().get();
+        MeshKey* meshKey = static_cast<MeshKey*>(mTarget->timeLine()->timeKey(TimeKeyType_Mesh, frame));
+        if (meshKey) {
+            mTarget.mtx.translate(meshKey->data().originOffset());
+        }
 
         mTarget.invMtx = mTarget.mtx.inverted(&success);
         if (!success) {
