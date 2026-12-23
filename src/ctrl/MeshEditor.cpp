@@ -1,6 +1,7 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QMimeData>
 #include "cmnd/BasicCommands.h"
 #include "cmnd/ScopedMacro.h"
@@ -163,7 +164,7 @@ bool MeshEditor::pasteMeshData() {
         mUILogger.pushLog(UILog::tr("The clipboard mesh data could not be loaded."), UILogType_Warn);
         return false;
     }
-    if (!createKey && !key->children().isEmpty() && !hasSameMeshGeometry(key->data(), nextData)) {
+    if (!createKey && !key->children().empty() && !hasSameMeshGeometry(key->data(), nextData)) {
         mUILogger.pushLog(
             UILog::tr("The mesh cannot be replaced because dependent keys use its current topology."), UILogType_Warn
         );
