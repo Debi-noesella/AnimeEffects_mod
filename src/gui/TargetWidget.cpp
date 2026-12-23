@@ -1,4 +1,5 @@
 #include "gui/TargetWidget.h"
+#include <QVBoxLayout>
 
 namespace gui {
 
@@ -12,6 +13,7 @@ TargetWidget::TargetWidget(ViaPoint& aViaPoint, GUIResources& aResources, QWidge
     mHorizontalSplitter = new QSplitter(this);
     mObjTree = new ObjectTreeWidget(aViaPoint, aResources, this);
     mTimeLine = new TimeLineWidget(aResources, aViaPoint, *this, this);
+    mFlipAnimation = new FlipAnimationWidget(*mTimeLine, this);
     mPlayBack = new PlayBackWidget(aResources, this);
 
     mInfoLabel = new TimeLineInfoWidget(aResources, this);
@@ -20,7 +22,13 @@ TargetWidget::TargetWidget(ViaPoint& aViaPoint, GUIResources& aResources, QWidge
     mTimeLine->onTimeFormatChanged.connect(mInfoLabel, &TimeLineInfoWidget::onUpdate);
 
     mHorizontalSplitter->addWidget(mObjTree);
-    mHorizontalSplitter->addWidget(mTimeLine);
+    auto* timelinePanel = new QWidget(this);
+    auto* timelineLayout = new QVBoxLayout(timelinePanel);
+    timelineLayout->setContentsMargins(0, 0, 0, 0);
+    timelineLayout->setSpacing(0);
+    timelineLayout->addWidget(mTimeLine, 1);
+    timelineLayout->addWidget(mFlipAnimation);
+    mHorizontalSplitter->addWidget(timelinePanel);
     mHorizontalSplitter->addWidget(mPlayBack);
     mHorizontalSplitter->setCollapsible(0, false);
     mHorizontalSplitter->setCollapsible(1, false);
@@ -46,6 +54,7 @@ void TargetWidget::setProject(core::Project* aProject) {
     mProject = aProject;
     mObjTree->setProject(aProject);
     mTimeLine->setProject(aProject);
+    mFlipAnimation->setProject(aProject);
     mInfoLabel->setProject(aProject);
 }
 

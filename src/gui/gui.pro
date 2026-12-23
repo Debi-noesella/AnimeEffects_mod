@@ -58,6 +58,7 @@ SOURCES += \
     Main.cpp \
     CrashReporter.cpp \
     DockInteractionLock.cpp \
+    FlipAnimationWidget.cpp \
     MainDisplayWidget.cpp \
     MainWindow.cpp \
     LayersManagerWidget.cpp \
@@ -130,6 +131,7 @@ SOURCES += \
 HEADERS += \
     CrashReporter.h \
     DockInteractionLock.h \
+    FlipAnimationWidget.h \
     MainDisplayMode.h \
     MainDisplayWidget.h \
     MainWindow.h \

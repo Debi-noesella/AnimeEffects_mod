@@ -228,6 +228,10 @@ core::Frame TimeLineEditorWidget::currentFrame() const { return mEditor->current
 
 int TimeLineEditorWidget::maxFrame() const { return mEditor->maxFrame(); }
 
+int TimeLineEditorWidget::frameToPixel(int aFrame) const { return mEditor->frameToPixel(aFrame); }
+
+int TimeLineEditorWidget::pixelToFrame(int aPixel) const { return mEditor->pixelToFrame(aPixel); }
+
 void TimeLineEditorWidget::updateTimeCursorPos() {
     if (mCamera) {
         auto pos = mEditor->currentTimeCursorPos();
@@ -356,7 +360,9 @@ void TimeLineEditorWidget::drawTimeLineBoundaries(QPainter& aPainter) const {
     const int endFrame = qBound(
         0, mTimeLineBoundarySettings.hasEnd ? mTimeLineBoundarySettings.endFrame : maxFrame, maxFrame
     );
-    const qreal frameWidth = mEditor->frameToPixel(1) - mEditor->frameToPixel(0);
+    const qreal frameWidth = mEditor->maxFrame() > 0
+        ? mEditor->frameToPixel(1) - mEditor->frameToPixel(0)
+        : 16;
     const qreal startX = mEditor->frameToPixel(startFrame);
     const qreal endX = qMin<qreal>(width(), mEditor->frameToPixel(endFrame) + frameWidth);
 

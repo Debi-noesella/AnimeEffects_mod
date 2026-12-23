@@ -50,6 +50,7 @@ void TimeLineWidget::setProject(core::Project* aProject) {
         mProject = aProject->pointee();
     }
     mInner->setProject(aProject);
+    onTimelineGeometryChanged();
 }
 
 void TimeLineWidget::setPlayBackActivity(bool aIsActive) {
@@ -101,6 +102,20 @@ core::Frame TimeLineWidget::currentFrame() const { return mInner->currentFrame()
 
 int TimeLineWidget::maxFrame() const { return mInner->maxFrame(); }
 
+int TimeLineWidget::frameToPixel(int aFrame) const { return mInner->frameToPixel(aFrame); }
+
+int TimeLineWidget::pixelToFrame(int aPixel) const { return mInner->pixelToFrame(aPixel); }
+
+int TimeLineWidget::frameWidth() const {
+    return maxFrame() > 0 ? frameToPixel(1) - frameToPixel(0) : 16;
+}
+
+int TimeLineWidget::timelineContentWidth() const { return mInner->width(); }
+
+QSize TimeLineWidget::projectCanvasSize() const { return mProject ? mProject->attribute().imageSize() : QSize(); }
+
+int TimeLineWidget::projectFPS() const { return getFps(); }
+
 int TimeLineWidget::navigationStartFrame() const {
     const int max = qMax(0, maxFrame());
     return mBoundarySettings.hasStart ? qBound(0, mBoundarySettings.startFrame, max) : 0;
@@ -150,6 +165,7 @@ void TimeLineWidget::zoomAt(int aDelta, int aCursorX) {
     const int maxScroll = std::max(0, newWidth - viewport()->width());
     horizontalScrollBar()->setValue(qBound(0, newContentX - aCursorX, maxScroll));
     updateCamera();
+    onTimelineGeometryChanged();
 }
 
 int TimeLineWidget::getFps() const { return mProject ? mProject->attribute().fps() : 60; }
@@ -255,7 +271,10 @@ void TimeLineWidget::onThemeUpdated(theme::Theme& aTheme) {
     }
 }
 
-void TimeLineWidget::onProjectAttributeUpdated() { mInner->updateProjectAttribute(); }
+void TimeLineWidget::onProjectAttributeUpdated() {
+    mInner->updateProjectAttribute();
+    onTimelineGeometryChanged();
+}
 
 void TimeLineWidget::triggerOnTimeFormatChanged() {
     onTimeFormatChanged();
@@ -305,6 +324,7 @@ void TimeLineWidget::wheelEvent(QWheelEvent* aEvent) {
 void TimeLineWidget::resizeEvent(QResizeEvent* aEvent) {
     QScrollArea::resizeEvent(aEvent);
     updateCamera();
+    onTimelineGeometryChanged();
 }
 
 void TimeLineWidget::scrollContentsBy(int aDx, int aDy) {

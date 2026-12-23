@@ -75,6 +75,8 @@ public:
 
     core::Frame currentFrame() const;
     int maxFrame() const;
+    int frameToPixel(int aFrame) const;
+    int pixelToFrame(int aPixel) const;
 
     QColor headerContentColor() const;
     void setHeaderContentColor(const QColor& headerContentColor);

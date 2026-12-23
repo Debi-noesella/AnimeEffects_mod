@@ -31,6 +31,7 @@ class QEvent;
 class QLabel;
 namespace gui {
 class ProjectTabBar;
+class FlipAnimationWidget;
 }
 namespace gui {
 class ViaPoint;
@@ -46,6 +47,7 @@ public:
 
     void setProject(core::Project* aProject);
     void setDriver(ctrl::Driver* aDriver);
+    void setFlipAnimationWidget(FlipAnimationWidget* aWidget);
     void setProjectTabBar(ProjectTabBar* aTabBar);
     void updateRender();
     void resetCamera();
@@ -87,6 +89,9 @@ private:
     virtual bool eventFilter(QObject* aObject, QEvent* aEvent);
 
     void updateCursor();
+    void beginFlipAnimationStroke(float aPressure);
+    void continueFlipAnimationStroke(float aPressure);
+    void endFlipAnimationStroke();
     void updateLayerHover();
     void updateZoomSlider();
     void updateZoomSliderGeometry();
@@ -127,6 +132,8 @@ private:
     core::AbstractCursor mAbstractCursor;
     ctrl::Driver* mDriver;
     ProjectTabBar* mProjectTabBar;
+    FlipAnimationWidget* mFlipAnimation;
+    bool mFlipStrokeActive;
     bool mUsingTablet;
     MainViewSetting mViewSetting;
     CanvasMover mCanvasMover;

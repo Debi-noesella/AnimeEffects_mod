@@ -18,6 +18,9 @@ Note: For the present there may be incompatible changes made, these will be made
 ## Downloads
 * The latest AnimeEffects release is available [here](https://github.com/AnimeEffectsDevs/AnimeEffects/releases), to use it just extract its contents to a folder of your choosing, and then simply run the executable.<br>
 
+## Reference frame animation (prototype)
+The Animation Dock includes a separate raster reference-animation track. Create or open a `.flipanim` sidecar, enable **Draw** to use the pencil or eraser, and save the sidecar separately from the AnimeEffects project. Reference drawings and their onionskin are editor overlays only; they are not stored in project files or included in normal exports.
+
 ## Requirements
 * Windows/Linux/Mac
   * See compatible versions bellow.

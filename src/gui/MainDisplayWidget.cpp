@@ -17,6 +17,7 @@
 #include "core/ClippingFrame.h"
 #include "core/LayerNode.h"
 #include "gui/MainDisplayWidget.h"
+#include "gui/FlipAnimationWidget.h"
 #include "gui/ProjectHook.h"
 #include "gui/ViaPoint.h"
 #include "gui/ProjectTabBar.h"
@@ -51,6 +52,8 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mAbstractCursor(),
     mDriver(),
     mProjectTabBar(),
+    mFlipAnimation(),
+    mFlipStrokeActive(false),
     mUsingTablet(false),
     mViewSetting(),
     mCanvasMover(),
@@ -192,6 +195,8 @@ MainDisplayWidget::~MainDisplayWidget() {
 }
 
 void MainDisplayWidget::setProject(core::Project* aProject) {
+    if (mFlipStrokeActive)
+        endFlipAnimationStroke();
     mProject.reset();
     mLayerPickerCacheDirty = true;
     mHoveredLayerName.clear();
@@ -215,6 +220,11 @@ void MainDisplayWidget::setProject(core::Project* aProject) {
 }
 
 void MainDisplayWidget::setDriver(ctrl::Driver* aDriver) { mDriver = aDriver; }
+
+void MainDisplayWidget::setFlipAnimationWidget(FlipAnimationWidget* aWidget) {
+    mFlipAnimation = aWidget;
+    updateRender();
+}
 
 void MainDisplayWidget::resetCamera() {
     if (mRenderInfo) {
@@ -716,6 +726,9 @@ void MainDisplayWidget::paintEvent(QPaintEvent* aEvent) {
         mDriver->renderQt(*mRenderInfo, *painter);
         GL_CHECK_ERROR();
     }
+    if (mFlipAnimation && mRenderInfo) {
+        mFlipAnimation->renderOverlay(*painter, mRenderInfo->camera, mRenderInfo->time.frame.get());
+    }
     // we must call end function
     mPainterHandle->end();
 }
@@ -761,6 +774,12 @@ void MainDisplayWidget::mouseMoveEvent(QMouseEvent* aEvent) {
 
     if (mRenderInfo) {
         if (mAbstractCursor.setMouseMove(aEvent, mRenderInfo->camera)) {
+            if (mFlipStrokeActive) {
+                continueFlipAnimationStroke(mAbstractCursor.pressure());
+                updateRender();
+                aEvent->accept();
+                return;
+            }
             if (mIsAdjustingBrushRadius) {
                 const Qt::KeyboardModifiers modifiers = aEvent->modifiers();
                 const bool rightButtonAdjust = (aEvent->buttons() & Qt::RightButton);
@@ -881,6 +900,12 @@ void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
 
     if (mRenderInfo) {
         if (mAbstractCursor.setMousePress(aEvent, mRenderInfo->camera)) {
+            if (aEvent->button() == Qt::LeftButton && mFlipAnimation &&
+                mFlipAnimation->isDrawingEnabled()) {
+                beginFlipAnimationStroke(mAbstractCursor.pressure());
+                aEvent->accept();
+                return;
+            }
             const bool rightButtonAdjust = aEvent->button() == Qt::RightButton && mDriver &&
                 mDriver->beginBrushRadiusAdjustment();
             const bool legacyLeftButtonAdjust = aEvent->button() == Qt::LeftButton &&
@@ -908,7 +933,13 @@ void MainDisplayWidget::mousePressEvent(QMouseEvent* aEvent) {
 
 void MainDisplayWidget::mouseReleaseEvent(QMouseEvent* aEvent) {
     if (mRenderInfo) {
-        if (mAbstractCursor.setMouseRelease(aEvent, mRenderInfo->camera)) {
+        const bool cursorUpdated = mAbstractCursor.setMouseRelease(aEvent, mRenderInfo->camera);
+        if (mFlipStrokeActive && aEvent->button() == Qt::LeftButton) {
+            endFlipAnimationStroke();
+            aEvent->accept();
+            return;
+        }
+        if (cursorUpdated) {
             if (!mIsSuppressingBrushStroke || mIsAdjustingBrushRadius) {
                 updateCursor();
             }
@@ -982,7 +1013,23 @@ void MainDisplayWidget::tabletEvent(QTabletEvent* aEvent) {
 #ifdef Q_OS_MAC
     if (mRenderInfo) {
         if (mAbstractCursor.setTabledEvent(aEvent, mRenderInfo->camera)) {
-            updateCursor();
+            if (mFlipStrokeActive && mAbstractCursor.eventType() == core::AbstractCursor::Event_Move) {
+                continueFlipAnimationStroke(mAbstractCursor.pressure());
+                updateRender();
+            } else if (
+                mFlipStrokeActive && mAbstractCursor.eventType() == core::AbstractCursor::Event_Release &&
+                mAbstractCursor.eventButton() == core::AbstractCursor::Button_Left
+            ) {
+                endFlipAnimationStroke();
+            } else if (
+                !mFlipStrokeActive && mFlipAnimation && mFlipAnimation->isDrawingEnabled() &&
+                mAbstractCursor.eventType() == core::AbstractCursor::Event_Press &&
+                mAbstractCursor.eventButton() == core::AbstractCursor::Button_Left
+            ) {
+                beginFlipAnimationStroke(mAbstractCursor.pressure());
+            } else {
+                updateCursor();
+            }
         }
     }
     if (mCanvasMover.updateByMove(
@@ -1060,6 +1107,33 @@ void MainDisplayWidget::updateCursor() {
             updateRender();
         }
     }
+}
+
+void MainDisplayWidget::beginFlipAnimationStroke(float aPressure) {
+    if (!mFlipAnimation || !mRenderInfo)
+        return;
+    const QVector2D worldPos = mAbstractCursor.worldPos();
+    mFlipAnimation->beginStroke(
+        mRenderInfo->time.frame.get(), QPointF(worldPos.x(), worldPos.y()), mRenderInfo->camera.imageSize(), aPressure
+    );
+    mFlipStrokeActive = true;
+    updateRender();
+}
+
+void MainDisplayWidget::continueFlipAnimationStroke(float aPressure) {
+    if (!mFlipAnimation || !mRenderInfo)
+        return;
+    const QVector2D worldPos = mAbstractCursor.worldPos();
+    mFlipAnimation->continueStroke(
+        QPointF(worldPos.x(), worldPos.y()), mRenderInfo->camera.imageSize(), aPressure
+    );
+}
+
+void MainDisplayWidget::endFlipAnimationStroke() {
+    if (mFlipAnimation)
+        mFlipAnimation->endStroke();
+    mFlipStrokeActive = false;
+    updateRender();
 }
 
 } // namespace gui

@@ -38,12 +38,19 @@ public:
     void jumpToEnd();
     core::Frame currentFrame() const;
     int maxFrame() const;
+    int frameToPixel(int aFrame) const;
+    int pixelToFrame(int aPixel) const;
+    int frameWidth() const;
+    int timelineContentWidth() const;
+    QSize projectCanvasSize() const;
+    int projectFPS() const;
     void stepFrame(bool aForward);
     void zoom(bool aZoomIn);
 
     util::Signaler<void()> onCursorUpdated;
     util::Signaler<void()> onFrameUpdated;
     util::Signaler<void()> onTimeFormatChanged;
+    util::Signaler<void()> onTimelineGeometryChanged;
     util::Signaler<void(bool)> onPlayBackStateChanged;
     util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
     util::Signaler<void()> onOnionSkinSetupRequested;

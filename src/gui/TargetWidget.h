@@ -7,6 +7,7 @@
 #include "gui/GUIResources.h"
 #include "gui/PlayBackWidget.h"
 #include "gui/TimeLineInfoWidget.h"
+#include "gui/FlipAnimationWidget.h"
 #include "gui/ViaPoint.h"
 #include "core/Project.h"
 #include "core/Animator.h"
@@ -23,6 +24,9 @@ public:
 
     TimeLineWidget& timeLineWidget() { return *mTimeLine; }
     const TimeLineWidget& timeLineWidget() const { return *mTimeLine; }
+
+    FlipAnimationWidget& flipAnimationWidget() { return *mFlipAnimation; }
+    const FlipAnimationWidget& flipAnimationWidget() const { return *mFlipAnimation; }
 
     PlayBackWidget& playBackWidget() { return *mPlayBack; }
     const PlayBackWidget& playBackWidget() const { return *mPlayBack; }
@@ -49,6 +53,7 @@ private:
     QSplitter* mHorizontalSplitter;
     ObjectTreeWidget* mObjTree;
     TimeLineWidget* mTimeLine;
+    FlipAnimationWidget* mFlipAnimation;
     PlayBackWidget* mPlayBack;
     TimeLineInfoWidget* mInfoLabel;
     bool mIsFirstTime;

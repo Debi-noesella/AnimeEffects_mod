@@ -264,6 +264,10 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         MainDisplayWidget& disp = *mMainDisplay;
         PropertyWidget& prop = *mProperty;
 
+        FlipAnimationWidget& flipAnimation = mTarget->flipAnimationWidget();
+        disp.setFlipAnimationWidget(&flipAnimation);
+        flipAnimation.onChanged.connect(&disp, &MainDisplayWidget::onVisualUpdated);
+
         mTarget->playBackWidget().onOnionSkinToggled.connect(this, &MainWindow::onOnionSkinToggled);
         mTarget->playBackWidget().onOnionSkinSetupRequested.connect(this, &MainWindow::onOnionSkinSetupRequested);
         ToolWidget& tool = *mTool;
