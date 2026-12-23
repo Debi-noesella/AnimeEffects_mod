@@ -1,7 +1,7 @@
 #include <QHeaderView>
 #include <QSignalBlocker>
-#include "core/DepthKey.h"
 #include "core/TimeCacheAccessor.h"
+#include "core/TimeKeyExpans.h"
 #include "gui/LayersManagerWidget.h"
 
 namespace gui {
