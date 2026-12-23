@@ -34,6 +34,8 @@ public:
     void setPlayBackLoop(bool aDoesLoop);
     void setFrame(core::Frame aFrame);
     void setOnionSkinSettings(const OnionSkinSettings& aSettings);
+    void jumpToStart();
+    void jumpToEnd();
     core::Frame currentFrame() const;
     int maxFrame() const;
     void stepFrame(bool aForward);
@@ -44,6 +46,7 @@ public:
     util::Signaler<void()> onTimeFormatChanged;
     util::Signaler<void(bool)> onPlayBackStateChanged;
     util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
+    util::Signaler<void()> onOnionSkinSetupRequested;
 
 
 public:
@@ -71,6 +74,8 @@ private:
     void zoomAt(int aDelta, int aCursorX);
     void onPlayBackUpdated();
     void onThemeUpdated(theme::Theme&);
+    int navigationStartFrame() const;
+    int navigationEndFrame() const;
 
     GUIResources& mGUIResources;
     util::LinkPointer<core::Project> mProject;
@@ -87,6 +92,7 @@ private:
     core::Frame mBeginFrame;
     core::Frame mLastFrame;
     bool mDoesLoop;
+    TimeLineBoundarySettings mBoundarySettings;
 };
 
 } // namespace gui

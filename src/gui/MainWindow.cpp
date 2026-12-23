@@ -300,6 +300,7 @@ MainWindow::MainWindow(ctrl::System& aSystem, GUIResources& aResources, LocalePa
         timeLine.onFrameUpdated.connect(mLayersManagerWidget, &LayersManagerWidget::updateFrame);
         timeLine.onPlayBackStateChanged.connect(&prop, &PropertyWidget::onPlayBackStateChanged);
         timeLine.onOnionSkinSettingsChanged.connect(this, &MainWindow::onOnionSkinSettingsChanged);
+        timeLine.onOnionSkinSetupRequested.connect(this, &MainWindow::onOnionSkinSetupRequested);
 
         menu.onProjectAttributeUpdated.connect(&disp, &MainDisplayWidget::onProjectAttributeUpdated);
         menu.onProjectAttributeUpdated.connect(&timeLine, &TimeLineWidget::onProjectAttributeUpdated);
@@ -758,9 +759,9 @@ void MainWindow::onPlayPauseTriggered() {
 
 void MainWindow::onMovementTriggered(const QString& frameMovement) {
     if (frameMovement == "Init") {
-        mTarget->timeLineWidget().setFrame(core::Frame(mCurrent->attribute().maxFrame()));
+        mTarget->timeLineWidget().jumpToStart();
     } else {
-        mTarget->timeLineWidget().setFrame(core::Frame(0));
+        mTarget->timeLineWidget().jumpToEnd();
     }
 }
 

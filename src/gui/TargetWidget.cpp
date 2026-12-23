@@ -79,9 +79,9 @@ void TargetWidget::onPlayBackButtonPushed(PlayBackWidget::PushType aType) {
     } else if (aType == PlayBackWidget::PushType_StepBack) {
         mTimeLine->stepFrame(false);
     } else if (aType == PlayBackWidget::PushType_Rewind) {
-        mTimeLine->setFrame(core::Frame(0));
+        mTimeLine->jumpToStart();
     } else if (aType == PlayBackWidget::PushType_Fast) {
-        mTimeLine->setFrame(core::Frame(mProject->attribute().maxFrame()));
+        mTimeLine->jumpToEnd();
     } else if (aType == PlayBackWidget::PushType_Loop) {
         mTimeLine->setPlayBackLoop(true);
     } else if (aType == PlayBackWidget::PushType_NoLoop) {

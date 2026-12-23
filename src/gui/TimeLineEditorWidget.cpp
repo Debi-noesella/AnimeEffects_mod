@@ -1,5 +1,6 @@
 #include <QMenu>
 #include <QMessageBox>
+#include <QActionGroup>
 #include "core/TimeKeyExpans.h"
 #include "gui/TimeLineEditorWidget.h"
 #include "gui/MouseSetting.h"
@@ -76,6 +77,7 @@ TimeLineEditorWidget::TimeLineEditorWidget(ViaPoint& aViaPoint, QWidget* aParent
     mOnPasting(),
     mTimelineTheme(),
     mOnionSkinSettings(),
+    mTimeLineBoundarySettings(),
     mDraggingFixedFlag(false),
     mDraggingPreviousFlag(false) {
     mTimeCursor.show();
@@ -217,6 +219,11 @@ void TimeLineEditorWidget::setOnionSkinSettings(const OnionSkinSettings& aSettin
     update();
 }
 
+void TimeLineEditorWidget::setTimeLineBoundarySettings(const TimeLineBoundarySettings& aSettings) {
+    mTimeLineBoundarySettings = aSettings;
+    update();
+}
+
 core::Frame TimeLineEditorWidget::currentFrame() const { return mEditor->currentFrame(); }
 
 int TimeLineEditorWidget::maxFrame() const { return mEditor->maxFrame(); }
@@ -332,9 +339,36 @@ void TimeLineEditorWidget::paintEvent(QPaintEvent* aEvent) {
     painter.begin(this);
     if (mCamera) {
         mEditor->render(painter, *mCamera, mTimelineTheme, aEvent->rect());
+        drawTimeLineBoundaries(painter);
         drawOnionSkinMarkers(painter);
     }
     painter.end();
+}
+
+void TimeLineEditorWidget::drawTimeLineBoundaries(QPainter& aPainter) const {
+    if (!mTimeLineBoundarySettings.hasStart && !mTimeLineBoundarySettings.hasEnd)
+        return;
+
+    const int maxFrame = qMax(0, mEditor->maxFrame());
+    const int startFrame = qBound(
+        0, mTimeLineBoundarySettings.hasStart ? mTimeLineBoundarySettings.startFrame : 0, maxFrame
+    );
+    const int endFrame = qBound(
+        0, mTimeLineBoundarySettings.hasEnd ? mTimeLineBoundarySettings.endFrame : maxFrame, maxFrame
+    );
+    const qreal frameWidth = mEditor->frameToPixel(1) - mEditor->frameToPixel(0);
+    const qreal startX = mEditor->frameToPixel(startFrame);
+    const qreal endX = mEditor->frameToPixel(endFrame) + frameWidth;
+
+    aPainter.save();
+    aPainter.setPen(Qt::NoPen);
+    aPainter.setBrush(QColor(0, 0, 0, 72));
+    aPainter.drawRect(QRectF(0, 0, startX, height()));
+    aPainter.drawRect(QRectF(endX, 0, width() - endX, height()));
+    aPainter.setPen(QPen(QColor(255, 190, 64, 220), 2));
+    aPainter.drawLine(QPointF(startX, 0), QPointF(startX, height()));
+    aPainter.drawLine(QPointF(endX, 0), QPointF(endX, height()));
+    aPainter.restore();
 }
 
 void TimeLineEditorWidget::drawOnionSkinMarkers(QPainter& aPainter) const {
@@ -461,6 +495,25 @@ void TimeLineEditorWidget::setOnionSkinFlag(bool aPrevious, int aFrame) {
     onOnionSkinSettingsChanged(mOnionSkinSettings);
 }
 
+void TimeLineEditorWidget::setTimeLineBoundary(bool aStart, int aFrame) {
+    const int frame = qBound(0, aFrame, qMax(0, mEditor->maxFrame()));
+    if (aStart) {
+        mTimeLineBoundarySettings.startFrame = frame;
+        mTimeLineBoundarySettings.hasStart = true;
+        if (mTimeLineBoundarySettings.hasEnd && frame > mTimeLineBoundarySettings.endFrame) {
+            qSwap(mTimeLineBoundarySettings.startFrame, mTimeLineBoundarySettings.endFrame);
+        }
+    } else {
+        mTimeLineBoundarySettings.endFrame = frame;
+        mTimeLineBoundarySettings.hasEnd = true;
+        if (mTimeLineBoundarySettings.hasStart && frame < mTimeLineBoundarySettings.startFrame) {
+            qSwap(mTimeLineBoundarySettings.startFrame, mTimeLineBoundarySettings.endFrame);
+        }
+    }
+    update();
+    onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
+}
+
 int TimeLineEditorWidget::timeRulerTop() const {
     return mCamera ? -static_cast<int>(mCamera->leftTopPos().y()) : 0;
 }
@@ -488,10 +541,71 @@ void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
     QMenu menu(this);
     if (isInTimeRuler(aPos) && mProject) {
         const int frame = mEditor->pixelToFrame(aPos.x());
+
+        auto* playMode = menu.addMenu(tr("Play mode"));
+        auto* playModeGroup = new QActionGroup(playMode);
+        playModeGroup->setExclusive(true);
+        auto* playAll = playMode->addAction(tr("All Timeline"));
+        auto* playBoundaries = playMode->addAction(tr("Boundaries"));
+        playAll->setCheckable(true);
+        playBoundaries->setCheckable(true);
+        playAll->setChecked(mTimeLineBoundarySettings.playbackMode == TimeLinePlaybackMode::AllTimeline);
+        playBoundaries->setChecked(mTimeLineBoundarySettings.playbackMode == TimeLinePlaybackMode::Boundaries);
+        playModeGroup->addAction(playAll);
+        playModeGroup->addAction(playBoundaries);
+        connect(playAll, &QAction::triggered, this, [this]() {
+            mTimeLineBoundarySettings.playbackMode = TimeLinePlaybackMode::AllTimeline;
+            onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
+        });
+        connect(playBoundaries, &QAction::triggered, this, [this]() {
+            mTimeLineBoundarySettings.playbackMode = TimeLinePlaybackMode::Boundaries;
+            onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
+        });
+
+        auto* navigationMode = menu.addMenu(tr("Navigation mode"));
+        auto* navigationModeGroup = new QActionGroup(navigationMode);
+        navigationModeGroup->setExclusive(true);
+        auto* navigationAll = navigationMode->addAction(tr("All Timeline"));
+        auto* navigationBoundaries = navigationMode->addAction(tr("Boundaries"));
+        navigationAll->setCheckable(true);
+        navigationBoundaries->setCheckable(true);
+        navigationAll->setChecked(mTimeLineBoundarySettings.navigationMode == TimeLineNavigationMode::AllTimeline);
+        navigationBoundaries->setChecked(mTimeLineBoundarySettings.navigationMode == TimeLineNavigationMode::Boundaries);
+        navigationModeGroup->addAction(navigationAll);
+        navigationModeGroup->addAction(navigationBoundaries);
+        connect(navigationAll, &QAction::triggered, this, [this]() {
+            mTimeLineBoundarySettings.navigationMode = TimeLineNavigationMode::AllTimeline;
+            onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
+        });
+        connect(navigationBoundaries, &QAction::triggered, this, [this]() {
+            mTimeLineBoundarySettings.navigationMode = TimeLineNavigationMode::Boundaries;
+            onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
+        });
+
+        menu.addSeparator();
+        QAction* setStart = menu.addAction(tr("Set as start"));
+        QAction* setEnd = menu.addAction(tr("Set as end"));
+        connect(setStart, &QAction::triggered, this, [this, frame]() { setTimeLineBoundary(true, frame); });
+        connect(setEnd, &QAction::triggered, this, [this, frame]() { setTimeLineBoundary(false, frame); });
+
+        menu.addSeparator();
         QAction* setFlagA = menu.addAction(tr("Set flag A"));
         QAction* setFlagB = menu.addAction(tr("Set flag B"));
         connect(setFlagA, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(true, frame); });
         connect(setFlagB, &QAction::triggered, this, [this, frame]() { setOnionSkinFlag(false, frame); });
+
+        menu.addSeparator();
+        QAction* onionskin = menu.addAction(tr("Onionskin"));
+        onionskin->setCheckable(true);
+        onionskin->setChecked(mOnionSkinSettings.enabled);
+        connect(onionskin, &QAction::toggled, this, [this](bool aEnabled) {
+            mOnionSkinSettings.enabled = aEnabled;
+            update();
+            onOnionSkinSettingsChanged(mOnionSkinSettings);
+        });
+        QAction* setOnionskin = menu.addAction(tr("Set Onionskin"));
+        connect(setOnionskin, &QAction::triggered, this, [this]() { onOnionSkinSetupRequested(); });
+
         menu.exec(this->mapToGlobal(aPos));
         return;
     }

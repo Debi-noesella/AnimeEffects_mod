@@ -26,6 +26,33 @@ enum class OnionSkinOrder {
     BehindCurrentFrame
 };
 
+enum class TimeLinePlaybackMode {
+    AllTimeline,
+    Boundaries
+};
+
+enum class TimeLineNavigationMode {
+    AllTimeline,
+    Boundaries
+};
+
+struct TimeLineBoundarySettings {
+    TimeLineBoundarySettings():
+        playbackMode(TimeLinePlaybackMode::AllTimeline),
+        navigationMode(TimeLineNavigationMode::AllTimeline),
+        startFrame(0),
+        endFrame(0),
+        hasStart(false),
+        hasEnd(false) {}
+
+    TimeLinePlaybackMode playbackMode;
+    TimeLineNavigationMode navigationMode;
+    int startFrame;
+    int endFrame;
+    bool hasStart;
+    bool hasEnd;
+};
+
 struct OnionSkinSettings {
     static constexpr int kMaxFramesPerSide = 6;
 

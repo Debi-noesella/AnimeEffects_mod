@@ -57,12 +57,15 @@ public:
     void setProject(core::Project* aProject);
     void setFrame(core::Frame aFrame);
     void setOnionSkinSettings(const OnionSkinSettings& aSettings);
+    void setTimeLineBoundarySettings(const TimeLineBoundarySettings& aSettings);
 
     void updateCamera(const core::CameraInfo& aCamera);
     void updateLines(QTreeWidgetItem* aTopNode);
     void updateLineSelection(core::ObjectNode* aRepresent);
     bool updateCursor(const core::AbstractCursor& aCursor);
     util::Signaler<void(const OnionSkinSettings&)> onOnionSkinSettingsChanged;
+    util::Signaler<void(const TimeLineBoundarySettings&)> onTimeLineBoundarySettingsChanged;
+    util::Signaler<void()> onOnionSkinSetupRequested;
     void updateWheel(QWheelEvent* aEvent);
     void updateZoom(int aDelta, bool aInvertScaling = false);
     void updateProjectAttribute();
@@ -98,7 +101,9 @@ public:
 private:
     void updateTimeCursorPos();
     void drawOnionSkinMarkers(QPainter& aPainter) const;
+    void drawTimeLineBoundaries(QPainter& aPainter) const;
     void setOnionSkinFlag(bool aPrevious, int aFrame);
+    void setTimeLineBoundary(bool aStart, int aFrame);
     int timeRulerTop() const;
     bool isInTimeRuler(const QPoint& aPos) const;
     void updateSize();
@@ -144,6 +149,7 @@ private:
 
     theme::TimeLine mTimelineTheme;
     OnionSkinSettings mOnionSkinSettings;
+    TimeLineBoundarySettings mTimeLineBoundarySettings;
     bool mDraggingFixedFlag;
     bool mDraggingPreviousFlag;
 };

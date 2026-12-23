@@ -21,11 +21,17 @@ TimeLineWidget::TimeLineWidget(
     mElapsed(),
     mBeginFrame(),
     mLastFrame(),
-    mDoesLoop(false) {
+    mDoesLoop(false),
+    mBoundarySettings() {
     mInner = new TimeLineEditorWidget(aViaPoint, this);
     mInner->onOnionSkinSettingsChanged.connect([this](const OnionSkinSettings& aSettings) {
         onOnionSkinSettingsChanged(aSettings);
     });
+    mInner->onTimeLineBoundarySettingsChanged.connect([this](const TimeLineBoundarySettings& aSettings) {
+        mBoundarySettings = aSettings;
+    });
+    mInner->onOnionSkinSetupRequested.connect([this]() { onOnionSkinSetupRequested(); });
+    mInner->setTimeLineBoundarySettings(mBoundarySettings);
 
     this->setWidget(mInner);
     this->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -48,6 +54,13 @@ void TimeLineWidget::setProject(core::Project* aProject) {
 
 void TimeLineWidget::setPlayBackActivity(bool aIsActive) {
     if (aIsActive) {
+        if (mBoundarySettings.playbackMode == TimeLinePlaybackMode::Boundaries) {
+            const int startFrame = navigationStartFrame();
+            const int endFrame = navigationEndFrame();
+            const int current = currentFrame().get();
+            if (current < startFrame || current > endFrame)
+                setFrame(core::Frame(startFrame));
+        }
         mTimer.setInterval(static_cast<int>(getOneFrameTime()));
         mTimer.start();
         mElapsed.start();
@@ -72,22 +85,46 @@ void TimeLineWidget::setOnionSkinSettings(const OnionSkinSettings& aSettings) {
     mInner->setOnionSkinSettings(aSettings);
 }
 
+void TimeLineWidget::jumpToStart() {
+    const int frame = mBoundarySettings.navigationMode == TimeLineNavigationMode::Boundaries ? navigationStartFrame() : 0;
+    setFrame(core::Frame(frame));
+}
+
+void TimeLineWidget::jumpToEnd() {
+    const int frame = mBoundarySettings.navigationMode == TimeLineNavigationMode::Boundaries
+        ? navigationEndFrame()
+        : qMax(0, maxFrame());
+    setFrame(core::Frame(frame));
+}
+
 core::Frame TimeLineWidget::currentFrame() const { return mInner->currentFrame(); }
 
 int TimeLineWidget::maxFrame() const { return mInner->maxFrame(); }
 
+int TimeLineWidget::navigationStartFrame() const {
+    const int max = qMax(0, maxFrame());
+    return mBoundarySettings.hasStart ? qBound(0, mBoundarySettings.startFrame, max) : 0;
+}
+
+int TimeLineWidget::navigationEndFrame() const {
+    const int max = qMax(0, maxFrame());
+    return mBoundarySettings.hasEnd ? qBound(0, mBoundarySettings.endFrame, max) : max;
+}
+
 void TimeLineWidget::stepFrame(bool aForward) {
-    const int maxFrame = mInner->maxFrame();
+    const bool useBoundaries = mBoundarySettings.navigationMode == TimeLineNavigationMode::Boundaries;
+    const int startFrame = useBoundaries ? navigationStartFrame() : 0;
+    const int endFrame = useBoundaries ? navigationEndFrame() : qMax(0, mInner->maxFrame());
     core::Frame frame = currentFrame();
     if (aForward) {
-        if (frame.getDecimal() >= maxFrame) {
-            frame.set(0);
+        if (frame.getDecimal() >= endFrame) {
+            frame.set(startFrame);
         } else {
             frame.add(1);
         }
     } else {
-        if (frame.getDecimal() <= 0.0f) {
-            frame.set(maxFrame);
+        if (frame.getDecimal() <= startFrame) {
+            frame.set(endFrame);
         } else {
             frame.add(-1);
         }
@@ -163,16 +200,26 @@ void TimeLineWidget::onPlayBackUpdated() {
         const double oneFrameTime = getOneFrameTime();
         const core::Frame curFrame = currentFrame();
         double nextFrame = static_cast<double>(curFrame.getDecimal()) + 1.0;
+        const bool useBoundaries = mBoundarySettings.playbackMode == TimeLinePlaybackMode::Boundaries;
+        const int startFrame = useBoundaries ? navigationStartFrame() : 0;
+        const int endFrame = useBoundaries ? navigationEndFrame() : qMax(0, mInner->maxFrame());
 
-        if (mDoesLoop && nextFrame > mInner->maxFrame()) {
-            nextFrame = 0.0;
-            mBeginFrame.set(0);
+        if (useBoundaries && (curFrame.get() < startFrame || curFrame.get() > endFrame)) {
+            nextFrame = startFrame;
+            mBeginFrame.set(startFrame);
             mElapsed.restart();
             mTimer.setInterval(static_cast<int>(oneFrameTime));
-        } else {
-            if (curFrame.get() == mInner->maxFrame()) {
+        } else if (nextFrame > endFrame) {
+            if (mDoesLoop) {
+                nextFrame = startFrame;
+                mBeginFrame.set(startFrame);
+                mElapsed.restart();
+                mTimer.setInterval(static_cast<int>(oneFrameTime));
+            } else {
+                nextFrame = endFrame;
                 mProject->animator().stop();
             }
+        } else {
             if (mLastFrame == curFrame) {
                 const int elapsedTime = mElapsed.elapsed();
                 const double elapsedFrame = elapsedTime / oneFrameTime;
