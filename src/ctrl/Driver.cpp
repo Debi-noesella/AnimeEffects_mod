@@ -168,7 +168,9 @@ void Driver::updateProjectAttribute() {
     }
 }
 
-void Driver::renderGL(const core::RenderInfo& aRenderInfo, core::ObjectNode* aGridTarget) {
+void Driver::renderGL(
+    const core::RenderInfo& aRenderInfo, core::ObjectNode* aGridTarget, core::ObjectNode* aRenderRoot
+) {
     auto& tree = mProject.objectTree();
     auto info = aRenderInfo;
     if (mToolType == ToolType_Bone) {
@@ -177,7 +179,11 @@ void Driver::renderGL(const core::RenderInfo& aRenderInfo, core::ObjectNode* aGr
         info.originMesh = true;
     }
 
-    tree.render(info, false);
+    if (aRenderRoot) {
+        tree.renderSubtree(info, false, *aRenderRoot);
+    } else {
+        tree.render(info, false);
+    }
 
     if (aGridTarget && aGridTarget->renderer()) {
         info.isGrid = true;

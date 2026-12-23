@@ -16,6 +16,16 @@ enum class OnionSkinMode {
     Fixed
 };
 
+enum class OnionSkinScope {
+    Scene,
+    CurrentLayerAndDescendants
+};
+
+enum class OnionSkinOrder {
+    InFront,
+    BehindCurrentFrame
+};
+
 struct OnionSkinSettings {
     static constexpr int kMaxFramesPerSide = 6;
 
@@ -30,7 +40,9 @@ struct OnionSkinSettings {
         fixedNextFrame(-1),
         initialOpacity(0.30f),
         opacityFalloff(0.05f),
-        blendMode(OnionSkinBlendMode::Normal) {}
+        blendMode(OnionSkinBlendMode::Normal),
+        scope(OnionSkinScope::Scene),
+        order(OnionSkinOrder::InFront) {}
 
     bool enabled;
     int previousFrameCount;
@@ -43,6 +55,8 @@ struct OnionSkinSettings {
     float initialOpacity;
     float opacityFalloff;
     OnionSkinBlendMode blendMode;
+    OnionSkinScope scope;
+    OnionSkinOrder order;
 
     float opacityForDistance(int aDistance) const {
         return qBound(0.0f, initialOpacity - (aDistance - 1) * opacityFalloff, 1.0f);

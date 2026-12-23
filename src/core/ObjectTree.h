@@ -45,6 +45,7 @@ public:
     const TimeCacheLock& timeCacheLock() const { return mTimeCacheLock; }
 
     void render(const RenderInfo& aRenderInfo, bool aUseWorkingCache);
+    void renderSubtree(const RenderInfo& aRenderInfo, bool aUseWorkingCache, ObjectNode& aRootNode);
     LayerNode* pickLayerAt(
         const QVector2D& aScreenPoint, const CameraInfo& aCamera, const TimeInfo& aTime, bool aRefreshCache
     );

@@ -92,13 +92,17 @@ private:
     void updateZoomSliderGeometry();
     void setZoomFromSlider(int aScaleIndex);
     void clearFramebuffer(QOpenGLFramebufferObject& aFramebuffer, bool aTransparent);
-    void renderScene(const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh);
+    void renderScene(
+        const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh,
+        core::ObjectNode* aRenderRoot = nullptr
+    );
     void drawOnionSkinTexture(GLuint aTexture, const QColor& aTint, float aOpacity);
     void compositeOnionSkinTexture(
         QOpenGLFramebufferObject& aTarget, GLuint aSourceTexture, GLuint aDestinationTexture,
         const QColor& aTint, float aOpacity, OnionSkinBlendMode aBlendMode
     );
     void ensureOnionFramebuffer();
+    void ensureOnionCompositeFramebuffer();
     void ensureCurrentFrameFramebuffer();
     QSize deviceSize() const { return this->size() * mDevicePixelRatio; }
 
@@ -110,6 +114,7 @@ private:
     QScopedPointer<gl::VertexArrayObject> mDefaultVAO;
     QScopedPointer<QOpenGLFramebufferObject> mFramebuffer;
     QScopedPointer<QOpenGLFramebufferObject> mOnionFramebuffer;
+    QScopedPointer<QOpenGLFramebufferObject> mOnionCompositeFramebuffer;
     QScopedPointer<QOpenGLFramebufferObject> mCurrentFrameFramebuffer;
     QScopedPointer<gl::EasyShaderProgram> mOnionSkinShader;
     QScopedPointer<gl::EasyShaderProgram> mOnionBlendShader;

@@ -27,6 +27,8 @@ private:
     QSpinBox* mOpacityBox;
     QComboBox* mBlendModeBox;
     QComboBox* mModeBox;
+    QComboBox* mScopeBox;
+    QComboBox* mOrderBox;
 };
 
 } // namespace gui

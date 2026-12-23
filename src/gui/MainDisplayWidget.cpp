@@ -38,6 +38,7 @@ MainDisplayWidget::MainDisplayWidget(ViaPoint& aViaPoint, QWidget* aParent):
     mDefaultVAO(),
     mFramebuffer(),
     mOnionFramebuffer(),
+    mOnionCompositeFramebuffer(),
     mCurrentFrameFramebuffer(),
     mOnionSkinShader(),
     mOnionBlendShader(),
@@ -374,6 +375,9 @@ void MainDisplayWidget::paintGL() {
 
     if (mProject && mDriver && mViewSetting.onionSkin.enabled) {
         ensureOnionFramebuffer();
+        if (mViewSetting.onionSkin.order == OnionSkinOrder::BehindCurrentFrame) {
+            ensureOnionCompositeFramebuffer();
+        }
         ensureCurrentFrameFramebuffer();
         clearFramebuffer(*mFramebuffer, false);
 
@@ -391,15 +395,24 @@ void MainDisplayWidget::paintGL() {
         clearFramebuffer(*mCurrentFrameFramebuffer, true);
         renderScene(currentTime, *mCurrentFrameFramebuffer, mViewSetting.showLayerMesh);
         updateLayerHover();
-        drawOnionSkinTexture(mCurrentFrameFramebuffer->texture(), Qt::white, 1.0f);
+
+        const bool behindCurrentFrame = settings.order == OnionSkinOrder::BehindCurrentFrame;
+        if (!behindCurrentFrame) {
+            drawOnionSkinTexture(mCurrentFrameFramebuffer->texture(), Qt::white, 1.0f);
+        }
 
         QOpenGLFramebufferObject* destinationFramebuffer = mFramebuffer.data();
-        QOpenGLFramebufferObject* targetFramebuffer = mCurrentFrameFramebuffer.data();
+        QOpenGLFramebufferObject* targetFramebuffer =
+            behindCurrentFrame ? mOnionCompositeFramebuffer.data() : mCurrentFrameFramebuffer.data();
+        core::ObjectNode* onionRenderRoot =
+            settings.scope == OnionSkinScope::CurrentLayerAndDescendants ? mDriver->currentTarget() : nullptr;
         const auto renderOnionFrame = [&](int aFrame, const QColor& aTint, int aDistance) {
             auto time = currentTime;
             time.frame.set(aFrame);
             clearFramebuffer(*mOnionFramebuffer, true);
-            renderScene(time, *mOnionFramebuffer, false);
+            if (settings.scope == OnionSkinScope::Scene || onionRenderRoot) {
+                renderScene(time, *mOnionFramebuffer, false, onionRenderRoot);
+            }
             compositeOnionSkinTexture(
                 *targetFramebuffer, mOnionFramebuffer->texture(), destinationFramebuffer->texture(),
                 aTint, settings.opacityForDistance(aDistance), settings.blendMode
@@ -428,6 +441,18 @@ void MainDisplayWidget::paintGL() {
                     renderOnionFrame(nextFrame, settings.nextTint, distance);
                 }
             }
+        }
+
+        if (behindCurrentFrame) {
+            QOpenGLFramebufferObject* currentFrameTarget =
+                destinationFramebuffer == mFramebuffer.data()
+                    ? mOnionCompositeFramebuffer.data()
+                    : mFramebuffer.data();
+            compositeOnionSkinTexture(
+                *currentFrameTarget, mCurrentFrameFramebuffer->texture(), destinationFramebuffer->texture(),
+                Qt::white, 1.0f, OnionSkinBlendMode::Normal
+            );
+            destinationFramebuffer = currentFrameTarget;
         }
 
         displayTexture = destinationFramebuffer->texture();
@@ -513,7 +538,8 @@ void MainDisplayWidget::clearFramebuffer(QOpenGLFramebufferObject& aFramebuffer,
 }
 
 void MainDisplayWidget::renderScene(
-    const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh
+    const core::TimeInfo& aTime, QOpenGLFramebufferObject& aFramebuffer, bool aShowLayerMesh,
+    core::ObjectNode* aRenderRoot
 ) {
     mClippingFrame->clearTexture();
     mClippingFrame->resetClippingId();
@@ -538,7 +564,7 @@ void MainDisplayWidget::renderScene(
     XC_ASSERT(mRenderInfo->dest != 0);
 
     auto gridTarget = aShowLayerMesh ? mDriver->currentTarget() : nullptr;
-    mDriver->renderGL(*mRenderInfo, gridTarget);
+    mDriver->renderGL(*mRenderInfo, gridTarget, aRenderRoot);
     GL_CHECK_ERROR();
 
     if (!aFramebuffer.release()) {
@@ -650,6 +676,16 @@ void MainDisplayWidget::ensureOnionFramebuffer() {
         mOnionFramebuffer.reset(new QOpenGLFramebufferObject(size));
         if (!mOnionFramebuffer->isValid()) {
             XC_FATAL_ERROR("OpenGL Error", "Failed to create onionskin framebuffer.", "");
+        }
+    }
+}
+
+void MainDisplayWidget::ensureOnionCompositeFramebuffer() {
+    const QSize size = deviceSize();
+    if (!mOnionCompositeFramebuffer || mOnionCompositeFramebuffer->size() != size) {
+        mOnionCompositeFramebuffer.reset(new QOpenGLFramebufferObject(size));
+        if (!mOnionCompositeFramebuffer->isValid()) {
+            XC_FATAL_ERROR("OpenGL Error", "Failed to create onionskin composite framebuffer.", "");
         }
     }
 }

@@ -93,6 +93,13 @@ void ObjectTree::render(const RenderInfo& aInfo, bool aUseWorkingCache) {
     }
 }
 
+void ObjectTree::renderSubtree(const RenderInfo& aInfo, bool aUseWorkingCache, ObjectNode& aRootNode) {
+    if (mTopNode.data()) {
+        TimeCacheAccessor accessor(*mTopNode.data(), mTimeCacheLock, aInfo.time, aUseWorkingCache);
+        mCaller->invoke(&aRootNode, aInfo, accessor);
+    }
+}
+
 LayerNode* ObjectTree::pickLayerAt(
     const QVector2D& aScreenPoint, const CameraInfo& aCamera, const TimeInfo& aTime, bool aRefreshCache
 ) {

@@ -36,7 +36,9 @@ public:
     void updateResource(core::ResourceEvent& aEvent, bool aUndo);
     void updateProjectAttribute();
 
-    void renderGL(const core::RenderInfo& aRenderInfo, core::ObjectNode* aGridTarget);
+    void renderGL(
+        const core::RenderInfo& aRenderInfo, core::ObjectNode* aGridTarget, core::ObjectNode* aRenderRoot = nullptr
+    );
     void renderQt(const core::RenderInfo& aRenderInfo, QPainter& aPainter);
 
     void updateParam(const SRTParam& aParam);

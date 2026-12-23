@@ -20,7 +20,9 @@ OnionSkinSetupDialog::OnionSkinSetupDialog(
     mNextTintButton(new QPushButton(this)),
     mOpacityBox(new QSpinBox(this)),
     mBlendModeBox(new QComboBox(this)),
-    mModeBox(new QComboBox(this)) {
+    mModeBox(new QComboBox(this)),
+    mScopeBox(new QComboBox(this)),
+    mOrderBox(new QComboBox(this)) {
     setWindowTitle(tr("Onioskin Setup"));
     setModal(false);
 
@@ -70,6 +72,33 @@ OnionSkinSetupDialog::OnionSkinSetupDialog(
         mOnChanged();
     });
     layout->addRow(tr("Mode"), mModeBox);
+
+    mScopeBox->addItem(tr("Entire scene"), static_cast<int>(OnionSkinScope::Scene));
+    mScopeBox->addItem(
+        tr("Current layer and descendants"), static_cast<int>(OnionSkinScope::CurrentLayerAndDescendants)
+    );
+    mScopeBox->setCurrentIndex(mScopeBox->findData(static_cast<int>(mSettings.scope)));
+    connect(
+        mScopeBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this,
+        [this](int aIndex) {
+            mSettings.scope = static_cast<OnionSkinScope>(mScopeBox->itemData(aIndex).toInt());
+            mOnChanged();
+        }
+    );
+    layout->addRow(tr("Layers"), mScopeBox);
+
+    mOrderBox->addItem(tr("In front of current frame"), static_cast<int>(OnionSkinOrder::InFront));
+    mOrderBox->addItem(tr("Behind current frame"), static_cast<int>(OnionSkinOrder::BehindCurrentFrame));
+    mOrderBox->setCurrentIndex(mOrderBox->findData(static_cast<int>(mSettings.order)));
+    connect(
+        mOrderBox, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this,
+        [this](int aIndex) {
+            mSettings.order = static_cast<OnionSkinOrder>(mOrderBox->itemData(aIndex).toInt());
+            mOnChanged();
+        }
+    );
+    layout->addRow(tr("Render order"), mOrderBox);
+
     adjustSize();
     setFixedSize(size());
 }
