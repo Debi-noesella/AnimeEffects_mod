@@ -514,6 +514,13 @@ void TimeLineEditorWidget::setTimeLineBoundary(bool aStart, int aFrame) {
     onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
 }
 
+void TimeLineEditorWidget::resetTimeLineBoundaries() {
+    mTimeLineBoundarySettings.hasStart = false;
+    mTimeLineBoundarySettings.hasEnd = false;
+    update();
+    onTimeLineBoundarySettingsChanged(mTimeLineBoundarySettings);
+}
+
 int TimeLineEditorWidget::timeRulerTop() const {
     return mCamera ? -static_cast<int>(mCamera->leftTopPos().y()) : 0;
 }
@@ -587,6 +594,8 @@ void TimeLineEditorWidget::onContextMenuRequested(const QPoint& aPos) {
         QAction* setEnd = menu.addAction(tr("Set as end"));
         connect(setStart, &QAction::triggered, this, [this, frame]() { setTimeLineBoundary(true, frame); });
         connect(setEnd, &QAction::triggered, this, [this, frame]() { setTimeLineBoundary(false, frame); });
+        QAction* resetBoundaries = menu.addAction(tr("Reset Boundaries"));
+        connect(resetBoundaries, &QAction::triggered, this, [this]() { resetTimeLineBoundaries(); });
 
         menu.addSeparator();
         QAction* setFlagA = menu.addAction(tr("Set flag A"));

@@ -104,6 +104,7 @@ private:
     void drawTimeLineBoundaries(QPainter& aPainter) const;
     void setOnionSkinFlag(bool aPrevious, int aFrame);
     void setTimeLineBoundary(bool aStart, int aFrame);
+    void resetTimeLineBoundaries();
     int timeRulerTop() const;
     bool isInTimeRuler(const QPoint& aPos) const;
     void updateSize();
