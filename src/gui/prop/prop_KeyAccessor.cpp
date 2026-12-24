@@ -1,4 +1,5 @@
 #include "core/TimeKeyExpans.h"
+#include "core/TimeCacheAccessor.h"
 #include "ctrl/TimeLineUtil.h"
 #include "gui/prop/prop_KeyAccessor.h"
 
@@ -66,6 +67,19 @@ namespace prop {
     void KeyAccessor::setProject(core::Project* aProject) { mProject = aProject; }
 
     void KeyAccessor::setTarget(core::ObjectNode* aTarget) { mTarget = aTarget; }
+
+    bool KeyAccessor::refreshCurrentFrame() {
+        if (!isValid())
+            return false;
+        core::ObjectNode* rootNode = mProject->objectTree().topNode();
+        XC_PTR_ASSERT(rootNode);
+        if (!rootNode)
+            return false;
+        core::TimeCacheAccessor accessor(
+            *rootNode, mProject->objectTree().timeCacheLock(), mProject->currentTimeInfo(), false
+        );
+        return true;
+    }
 
 //-------------------------------------------------------------------------------------------------
 #define ASSERT_AND_RETURN_INVALID_TARGET() \
@@ -304,6 +318,8 @@ namespace prop {
 
     void KeyAccessor::knockNewMove() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::MoveKey();
         newKey->setPos(currline().current().srt().pos());
         newKey->setCentroid(currline().current().srt().centroid());
@@ -312,6 +328,8 @@ namespace prop {
     }
     void KeyAccessor::knockNewRotate() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::RotateKey();
         newKey->setRotate(currline().current().srt().rotate());
         assignParam(newKey);
@@ -319,6 +337,8 @@ namespace prop {
     }
     void KeyAccessor::knockNewScale() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::ScaleKey();
         newKey->setScale(currline().current().srt().scale());
         assignParam(newKey);
@@ -327,6 +347,8 @@ namespace prop {
 
     void KeyAccessor::knockNewDepth() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::DepthKey();
         newKey->setDepth(currline().current().depth());
         assignParam(newKey);
@@ -335,6 +357,8 @@ namespace prop {
 
     void KeyAccessor::knockNewOpacity() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::OpaKey();
         newKey->data() = currline().current().opa();
         assignParam(newKey);
@@ -343,6 +367,8 @@ namespace prop {
 
     void KeyAccessor::knockNewHSV() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::HSVKey();
         newKey->data() = currline().current().hsv();
         assignParam(newKey);
@@ -351,6 +377,8 @@ namespace prop {
 
     void KeyAccessor::knockNewPose() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::PoseKey();
         core::BoneKey* parentKey = currline().current().bone().areaKey();
         XC_PTR_ASSERT(parentKey);
@@ -365,6 +393,8 @@ namespace prop {
 
     void KeyAccessor::knockNewFFD() {
         ASSERT_AND_RETURN_INVALID_TARGET();
+        if (!refreshCurrentFrame())
+            return;
         auto newKey = new core::FFDKey();
         newKey->data() = currline().current().ffd();
         core::TimeKey* parentKey = currline().current().ffdMeshParent();

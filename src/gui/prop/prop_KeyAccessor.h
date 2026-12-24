@@ -73,6 +73,7 @@ namespace prop {
 
     private:
         bool isValid() const { return mProject && mTarget && mTarget->timeLine(); }
+        bool refreshCurrentFrame();
         int getFrame() const { return mProject->animator().currentFrame().get(); }
         core::TimeLine& currline() { return *mTarget->timeLine(); }
 
